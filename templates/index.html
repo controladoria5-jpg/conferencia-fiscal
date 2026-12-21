@@ -4586,6 +4586,7 @@
         tabBtnNotasValidar: ["validar", "Notas enviadas pelos gestores esperando a sua validação."],
         tabBtnNotasValidadas: ["caixa", "Notas validadas pela Controladoria para o Fiscal lançar."],
         tabBtnNotasLancadas: ["lancada", "Notas dos setores que o Fiscal já lançou no banco e no Drive."],
+        tabBtnNotasQive: ["notas", "Coloque o .zip de PDFs baixado do Qive: o site salva cada nota no Drive com o nome padrão e liga o PDF à nota no banco."],
         tabBtnQiveViman: ["conferencia", "Compara o Qive com o VS Analytics, acha o setor de cada nota pelo centro de custo e envia para os setores validarem no Site dos Setores."],
         tabBtnSetor_LOGISTICA: ["validar", "Notas do Qive enviadas pelo Fiscal para a Logística validar."],
         tabBtnSetor_REGULATORIO: ["validar", "Notas do Qive enviadas pelo Fiscal para o Regulatório validar."],
@@ -4672,7 +4673,7 @@
       var GRUPOS_SETOR = {
         fiscal: [
           { k: "g_livro", titulo: "Livro Fiscal", ic: "livro", abas: ["tabBtnLivrosDrive", "tabBtnConferencia"] },
-          { k: "g_notas", titulo: "Notas Fiscais", ic: "notas", abas: ["tabBtnNotas", "tabBtnVerificadas"] },
+          { k: "g_notas", titulo: "Notas Fiscais", ic: "notas", abas: ["tabBtnNotas", "tabBtnVerificadas", "tabBtnNotasQive"] },
           { k: "g_diretoria", titulo: "Notas dos Setores", ic: "validar", abas: ["tabBtnQiveViman", "tabBtnNotasValidadas", "tabBtnNotasLancadas"] }
         ]
       };
@@ -5445,6 +5446,14 @@ html.tf-escuro .gst-chip{ background:#1a2a55 !important; color:#c9d6f5 !importan
           class="py-3 text-sm font-medium border-b-[3px] border-transparent text-blue-100/80 hover:text-white transition cursor-pointer"
         >
           Conferência Qive x Viman
+        </button>
+        <button
+          id="tabBtnNotasQive"
+          type="button"
+          onclick="gestAbrirAbaFiscal('zipqive')"
+          class="py-3 text-sm font-medium border-b-[3px] border-transparent text-blue-100/80 hover:text-white transition cursor-pointer"
+        >
+          NOTAS QIVE
         </button>
         <button
           id="tabBtnNotasValidadas"
@@ -6667,6 +6676,34 @@ html.tf-escuro .gst-chip{ background:#1a2a55 !important; color:#c9d6f5 !importan
       </div>
     </section>
     <!-- ===================== FISCAL › CONFERÊNCIA QIVE x VIMAN ===================== -->
+    <section id="abaNotasQive" class="hidden space-y-5">
+      <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5">
+        <h2 class="text-lg font-extrabold text-slate-800">Notas Qive (PDFs)</h2>
+        <p class="text-xs text-slate-500 mt-1">No Qive, marque as notas e use <b>Baixar e compartilhar → PDF</b> (pode vir junto com os XMLs). Coloque o <b>.zip</b> aqui: o site lê cada DANFe, salva na pasta do mês da empresa destinatária com o nome padrão (<b>EMPRESA_D_NÚMERO FORNECEDOR.pdf</b>) e liga o PDF à nota no banco. As notas que estavam sem PDF passam a mostrar o PDF em todas as abas.</p>
+        <div id="nqDrop" class="qv-drop mt-4" tabindex="0" role="button">
+          <div class="qv-drop-tit">Arquivo do Qive <span>.zip (ou os PDFs soltos)</span></div>
+          <div class="qv-drop-arq" id="nqArq">Clique ou arraste o arquivo aqui</div>
+          <input id="nqInput" type="file" accept=".zip,.pdf,.xml" multiple class="hidden" />
+        </div>
+        <div id="nqResumo" class="mt-3 flex flex-wrap gap-2"></div>
+        <div id="nqProg" class="hidden mt-3"><div class="nq-barra"><div id="nqBarra"></div></div><div id="nqProgTxt" class="text-xs text-slate-500 mt-1"></div></div>
+      </div>
+      <div id="nqResultado" class="hidden bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
+        <div class="flex flex-wrap items-center gap-3 px-5 py-4 border-b border-slate-200">
+          <b class="text-sm text-slate-700" id="nqTitLista"></b>
+          <div class="flex-1"></div>
+          <button type="button" id="nqLimpar" class="px-4 py-2.5 rounded-lg border border-slate-300 text-slate-600 hover:bg-slate-50 text-sm font-bold cursor-pointer">Limpar</button>
+          <button type="button" id="nqSalvar" class="px-5 py-2.5 rounded-lg bg-[#2F6BFF] hover:bg-[#3D7BFF] text-white text-sm font-extrabold cursor-pointer disabled:opacity-60">Salvar no Drive e no banco</button>
+        </div>
+        <div class="overflow-auto" style="max-height:68vh">
+          <table class="qv-tab w-full text-sm">
+            <thead><tr><th>Arquivo</th><th>Empresa (dest.)</th><th>Nº</th><th>Fornecedor</th><th>Emissão</th><th class="text-right">Valor</th><th>Situação</th></tr></thead>
+            <tbody id="nqCorpo"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
     <section id="abaQiveViman" class="hidden space-y-5">
       <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5">
         <div class="flex flex-wrap items-start gap-4">
@@ -19769,7 +19806,7 @@ function renderizarBadgeStatusConferencia(r) {
       if (alvo === "diretoria") alvo = "fiscal";                                   // a Diretoria saiu do site (Site dos Setores)
       if (alvo === "gestao" && papel !== "GESTOR_CONTROLADORIA") alvo = "fiscal";
       var esc = function (id) { var el = document.getElementById(id); if (el) el.classList.add("hidden"); };
-      ["abaGestValidadas", "abaGestLancadas", "abaQiveViman", "abaGestSetor"].forEach(esc);
+      ["abaGestValidadas", "abaGestLancadas", "abaQiveViman", "abaNotasQive", "abaGestSetor"].forEach(esc);
       // abas de setor da Diretoria que este e-mail enxerga (Controladoria vê todas)
       try {
         var emSet = String(localStorage.getItem(STORAGE_KEY_AUTH_EMAIL) || "").trim().toLowerCase();
@@ -25236,6 +25273,14 @@ async function descGravar() {
     .qv-drop-arq{ margin-top:6px; font-size:13px; color:#475569; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
     .qv-aviso{ font-size:12px; color:#92400e; background:#fffbeb; border:1px solid #fde68a; border-radius:8px; padding:6px 10px; }
     .qv-pill{ font-size:12px; font-weight:800; padding:4px 10px; border-radius:999px; background:#f1f5f9; color:#334155; }
+    .nq-barra{ height:8px; border-radius:8px; background:#e2e8f0; overflow:hidden; }
+    .nq-barra > div{ height:100%; width:0; background:#2F6BFF; transition:width .3s; }
+    .nq-nome{ max-width:260px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-size:12px; color:#475569; }
+    .nq-ok{ color:#15803d; font-weight:700; } .nq-err{ color:#b91c1c; font-weight:700; } .nq-aviso{ color:#b45309; font-weight:700; }
+    .nq-sub{ display:block; font-size:11px; color:#64748b; font-weight:400; max-width:340px; white-space:normal; }
+    html.tf-escuro :is(main) .nq-barra{ background:rgba(255,255,255,.12); }
+    html.tf-escuro :is(main) .nq-nome, html.tf-escuro :is(main) .nq-sub{ color:#adbee2; }
+    html.tf-escuro :is(main) .nq-ok{ color:#6ee7a1; } html.tf-escuro :is(main) .nq-err{ color:#ff9a8a; } html.tf-escuro :is(main) .nq-aviso{ color:#fcd34d; }
     .qv-pill.ok{ background:#dcfce7; color:#166534; } .qv-pill.falta{ background:#fee2e2; color:#991b1b; } .qv-pill.env{ background:#dbeafe; color:#1e40af; }
     .qv-tab th{ position:sticky; top:0; z-index:1; background:#f8fafc; text-align:left; font-size:11px; font-weight:800; color:#475569; text-transform:uppercase; letter-spacing:.04em; padding:9px 10px; border-bottom:1px solid #e2e8f0; white-space:nowrap; }
     .qv-tab td{ padding:7px 10px; border-bottom:1px solid #f1f5f9; color:#1e293b; vertical-align:middle; }
@@ -25684,8 +25729,8 @@ async function descGravar() {
       }
 
       // -------------------- abas e setores --------------------
-      var SECOES_FISCAL = { validadas: "abaGestValidadas", lancadas: "abaGestLancadas", qive: "abaQiveViman" };
-      var BOTOES_FISCAL = { validadas: "tabBtnNotasValidadas", lancadas: "tabBtnNotasLancadas", qive: "tabBtnQiveViman" };
+      var SECOES_FISCAL = { validadas: "abaGestValidadas", lancadas: "abaGestLancadas", qive: "abaQiveViman", zipqive: "abaNotasQive" };
+      var BOTOES_FISCAL = { validadas: "tabBtnNotasValidadas", lancadas: "tabBtnNotasLancadas", qive: "tabBtnQiveViman", zipqive: "tabBtnNotasQive" };
       var CLS_ATIVO = "py-3 text-sm font-bold border-b-[3px] border-[#0DADF2] text-white transition cursor-pointer";
       var CLS_INATIVO = "py-3 text-sm font-medium border-b-[3px] border-transparent text-blue-100/80 hover:text-white transition cursor-pointer";
       function esconderAbasFiscal() {
@@ -25701,7 +25746,7 @@ async function descGravar() {
         esconderAbasFiscal();
         el(SECOES_FISCAL[qual]).classList.remove("hidden");
         el(BOTOES_FISCAL[qual]).className = CLS_ATIVO;
-        if (qual === "qive") abrirQive(); else carregar(qual);
+        if (qual === "qive") abrirQive(); else if (qual === "zipqive") nqAbrir(); else carregar(qual);
       };
       window.gestMostrarAba = function (qual) {
         if (qual === "envio") { el("abaGestEnvio").classList.remove("hidden"); instalarFormulario(); carregar("minhas"); }
@@ -26145,6 +26190,201 @@ async function descGravar() {
         await atualizarEnviadas();
         renderQive();
       }
+      // ===================== NOTAS QIVE (.zip de PDFs do Qive → Drive + banco) =====================
+      var nq = { itens: [], lendo: false, salvando: false };
+      function nqEsc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
+      function nqChaveOk(ch) {
+        if (!/^\d{44}$/.test(ch)) return false;
+        var soma = 0, peso = 2;
+        for (var i = 42; i >= 0; i--) { soma += +ch[i] * peso; peso = peso === 9 ? 2 : peso + 1; }
+        var r = soma % 11, dv = r < 2 ? 0 : 11 - r;
+        return dv === +ch[43];
+      }
+      function nqAcharChave(txt) {
+        var achou = "";
+        (String(txt || "").match(/(?:\d{4}[\s.]?){10}\d{4}|\d{44}/g) || []).some(function (m) { var c = m.replace(/\D/g, ""); if (c.length === 44 && nqChaveOk(c)) { achou = c; return true; } return false; });
+        return achou;
+      }
+      function nqCarregarJsZip() {
+        if (window.JSZip) return Promise.resolve();
+        return new Promise(function (ok, falha) {
+          var s = document.createElement("script");
+          s.src = "https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js";
+          s.onload = function () { ok(); }; s.onerror = function () { falha(new Error("Não consegui carregar o leitor de .zip. Verifique a internet e tente de novo.")); };
+          document.head.appendChild(s);
+        });
+      }
+      async function nqTextoPdf(bytes) {
+        if (!window.pdfjsLib) throw new Error("O leitor de PDF não carregou.");
+        var pdf = await pdfjsLib.getDocument({ data: bytes.slice() }).promise;
+        var partes = [];
+        for (var p = 1; p <= Math.min(pdf.numPages, 2); p++) {
+          var c = await (await pdf.getPage(p)).getTextContent();
+          partes.push(c.items.map(function (i) { return i.str; }).join(" "));
+          if (typeof linhasVisuaisDoPdf === "function") { try { partes.push(linhasVisuaisDoPdf(c.items).join("\n")); } catch (e) {} }
+        }
+        return partes.join("\n");
+      }
+      function nqDadosDanfe(txt) {
+        var t = String(txt || "").replace(/\s+/g, " ");
+        var d = { cnpjs: [] };
+        (t.match(/\d{2}\.\d{3}\.\d{3}\/\d{4}-\d{2}/g) || []).forEach(function (c) { c = soDig(c); if (d.cnpjs.indexOf(c) === -1) d.cnpjs.push(c); });
+        var m = /RECEBEMOS DE\s+(.+?)\s+OS PRODUTOS/i.exec(t); if (m) d.emitNome = m[1].trim().slice(0, 120);
+        m = /DATA\s+D[AE]\s+EMISS[ÃA]O\D{0,60}?(\d{2}\/\d{2}\/\d{4})/i.exec(t) || /(\d{2}\/\d{2}\/\d{4})/.exec(t); if (m) d.dataEmissao = m[1];
+        m = /VALOR\s+TOTAL\s+DA\s+NOTA\D{0,80}?(\d{1,3}(?:\.\d{3})*,\d{2})/i.exec(t); if (m) d.valor = m[1];
+        d.chave = nqAcharChave(t);
+        return d;
+      }
+      function nqDadosXml(txt) {
+        try {
+          var x = new DOMParser().parseFromString(txt, "text/xml");
+          var g = function (pai, tag) { var e = pai && pai.getElementsByTagName(tag)[0]; return e ? e.textContent.trim() : ""; };
+          var inf = x.getElementsByTagName("infNFe")[0]; if (!inf) return null;
+          var chave = soDig(inf.getAttribute("Id") || "");
+          var emit = x.getElementsByTagName("emit")[0], dest = x.getElementsByTagName("dest")[0], ide = x.getElementsByTagName("ide")[0];
+          var dh = g(ide, "dhEmi") || g(ide, "dEmi"), m = /^(\d{4})-(\d{2})-(\d{2})/.exec(dh);
+          return { chave: chave, destCnpj: g(dest, "CNPJ"), emitNome: g(emit, "xNome"), dataEmissao: m ? m[3] + "/" + m[2] + "/" + m[1] : "", valor: (function (v) { v = Number(v); return v ? v.toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : ""; })(g(x.getElementsByTagName("ICMSTot")[0], "vNF")) };
+        } catch (e) { return null; }
+      }
+      function nqB64(bytes) {
+        var s = "", passo = 0x8000;
+        for (var i = 0; i < bytes.length; i += passo) s += String.fromCharCode.apply(null, bytes.subarray(i, i + passo));
+        return btoa(s);
+      }
+      function nqProg(feitos, total, txt) {
+        el("nqProg").classList.remove("hidden");
+        el("nqBarra").style.width = (total ? Math.round(feitos * 100 / total) : 0) + "%";
+        el("nqProgTxt").textContent = txt || "";
+      }
+      async function nqLerArquivos(files) {
+        if (nq.lendo || nq.salvando) return;
+        files = Array.prototype.slice.call(files || []);
+        if (!files.length) return;
+        nq.lendo = true;
+        el("nqArq").textContent = files.map(function (f) { return f.name; }).join(", ");
+        var pdfs = [], xmls = {};
+        try {
+          for (var i = 0; i < files.length; i++) {
+            var f = files[i], nome = f.name.toLowerCase();
+            if (/\.zip$/.test(nome)) {
+              await nqCarregarJsZip();
+              nqProg(0, 1, "Abrindo " + f.name + "…");
+              var zip = await JSZip.loadAsync(await f.arrayBuffer());
+              var nomes = Object.keys(zip.files).filter(function (n) { return !zip.files[n].dir && !/(^|\/)(__MACOSX|\.)/.test(n); });
+              for (var j = 0; j < nomes.length; j++) {
+                var n = nomes[j], base = n.split("/").pop();
+                if (/\.pdf$/i.test(n)) pdfs.push({ nome: base, bytes: await zip.files[n].async("uint8array") });
+                else if (/\.xml$/i.test(n)) { var dx = nqDadosXml(await zip.files[n].async("string")); if (dx && dx.chave) xmls[dx.chave] = dx; }
+              }
+            } else if (/\.pdf$/.test(nome)) pdfs.push({ nome: f.name, bytes: new Uint8Array(await f.arrayBuffer()) });
+            else if (/\.xml$/.test(nome)) { var dx2 = nqDadosXml(await f.text()); if (dx2 && dx2.chave) xmls[dx2.chave] = dx2; }
+          }
+          if (!pdfs.length) throw new Error("Não achei nenhum PDF no arquivo.");
+          nq.itens = [];
+          for (var k = 0; k < pdfs.length; k++) {
+            nqProg(k, pdfs.length, "Lendo os DANFEs: " + (k + 1) + " de " + pdfs.length + "…");
+            var it = { nome: pdfs[k].nome, bytes: pdfs[k].bytes, cnpjs: [] };
+            try { Object.assign(it, nqDadosDanfe(await nqTextoPdf(pdfs[k].bytes))); } catch (e) { it.erroLeitura = e.message; }
+            var chNome = nqAcharChave(it.nome); if (chNome) it.chave = chNome;
+            if (it.chave && xmls[it.chave]) { var x = xmls[it.chave]; it.destCnpj = x.destCnpj; it.emitNome = x.emitNome || it.emitNome; it.dataEmissao = x.dataEmissao || it.dataEmissao; it.valor = x.valor || it.valor; }
+            if (it.chave) {
+              var emit = it.chave.slice(6, 20);
+              it.numero = String(parseInt(it.chave.slice(25, 34), 10));
+              var destC = it.destCnpj || it.cnpjs.filter(function (c) { return c !== emit && empresaDoCnpj(c); })[0] || "";
+              it.empresa = destC ? empresaDoCnpj(destC) : "";
+              if (empresaDoCnpj(emit)) it.emitNome = empresaDoCnpj(emit);
+            }
+            it.situacao = !it.chave ? { cls: "nq-err", txt: "Sem chave de acesso", sub: it.erroLeitura || "Não achei a chave (44 dígitos) no PDF nem no nome do arquivo." }
+              : !it.empresa ? { cls: "nq-aviso", txt: "Destinatário fora do grupo", sub: empresaDoCnpj(it.chave.slice(6, 20)) ? "Parece nota de saída: não entra aqui." : "Confira se é nota de entrada do grupo." }
+              : (qv.pdfs && qv.pdfs[it.chave]) ? { cls: "nq-aviso", txt: "Já tem PDF salvo", sub: "Vai só conferir e ligar ao banco." }
+              : { cls: "", txt: "Pronto para salvar" };
+            nq.itens.push(it);
+          }
+          nqProg(1, 1, pdfs.length + " PDF(s) lido(s)" + (Object.keys(xmls).length ? " e " + Object.keys(xmls).length + " XML(s)" : "") + ".");
+          nqRender();
+        } catch (e) { toast(e.message, true); nqProg(0, 1, e.message); }
+        nq.lendo = false;
+      }
+      function nqRender() {
+        var itens = nq.itens;
+        el("nqResultado").classList.toggle("hidden", !itens.length);
+        var cont = function (f) { return itens.filter(f).length; };
+        var prontos = cont(function (i) { return i.chave && i.empresa && !i.feito; });
+        el("nqTitLista").textContent = itens.length + " PDF(s) no arquivo";
+        el("nqSalvar").disabled = nq.salvando || !prontos;
+        el("nqSalvar").textContent = nq.salvando ? "Salvando…" : (prontos ? "Salvar " + prontos + " no Drive e no banco" : "Nada para salvar");
+        el("nqResumo").innerHTML = !itens.length ? "" :
+          '<span class="qv-pill">' + itens.length + ' PDF(s)</span>' +
+          '<span class="qv-pill ok">' + cont(function (i) { return i.feito && i.situacao.cls === "nq-ok"; }) + ' salvo(s)</span>' +
+          (cont(function (i) { return !i.chave; }) ? '<span class="qv-pill falta">' + cont(function (i) { return !i.chave; }) + ' sem chave</span>' : "") +
+          (cont(function (i) { return i.chave && !i.empresa; }) ? '<span class="qv-pill">' + cont(function (i) { return i.chave && !i.empresa; }) + ' fora do grupo / saída</span>' : "") +
+          (cont(function (i) { return i.feito && i.situacao.cls === "nq-err"; }) ? '<span class="qv-pill falta">' + cont(function (i) { return i.feito && i.situacao.cls === "nq-err"; }) + ' com erro</span>' : "");
+        el("nqCorpo").innerHTML = itens.map(function (i) {
+          var s = i.situacao || {};
+          return '<tr><td><div class="nq-nome" title="' + nqEsc(i.nome) + '">' + nqEsc(i.nome) + '</div></td>' +
+            '<td>' + nqEsc(i.empresa || "—") + '</td><td>' + nqEsc(i.numero || "—") + '</td>' +
+            '<td>' + nqEsc(i.emitNome || "—") + '</td><td class="nw">' + nqEsc(i.dataEmissao || "—") + '</td>' +
+            '<td class="text-right nw">' + (i.valor ? "R$ " + nqEsc(i.valor) : "—") + '</td>' +
+            '<td><span class="' + (s.cls || "") + '">' + nqEsc(s.txt || "") + '</span>' + (s.url ? ' <a class="qv-pdf" href="' + nqEsc(s.url) + '" target="_blank" rel="noopener">PDF ↗</a>' : "") +
+            (s.sub ? '<span class="nq-sub">' + nqEsc(s.sub) + '</span>' : "") + '</td></tr>';
+        }).join("");
+      }
+      async function nqSalvar() {
+        if (nq.salvando) return;
+        var fila = nq.itens.filter(function (i) { return i.chave && i.empresa && !i.feito; });
+        if (!fila.length) return;
+        nq.salvando = true; nqRender();
+        var lotes = [], TAM = 4;
+        for (var i = 0; i < fila.length; i += TAM) lotes.push(fila.slice(i, i + TAM));
+        var feitos = 0, ok = 0, criadas = 0, ligadas = 0, erros = 0;
+        async function mandar(lote) {
+          var corpo = lote.map(function (it) {
+            return { nome: it.nome, chave: it.chave, cnpjs: it.cnpjs, destCnpj: it.destCnpj || "", emitNome: it.emitNome || "", dataEmissao: it.dataEmissao || "", valor: it.valor || "", base64: nqB64(it.bytes) };
+          });
+          var j;
+          try {
+            j = await _chamarAcessos({ action: "gestao_qive_zip", itens: JSON.stringify(corpo) }, true, 330);
+            if (j && j.authError) throw new Error("Sua sessão expirou. Entre de novo com o código de 6 dígitos.");
+            if (!j || j.ok === false) throw new Error((j && j.error) || "Erro no servidor.");
+          } catch (e) {
+            lote.forEach(function (it) { it.situacao = { cls: "nq-err", txt: "Não salvou", sub: e.message }; }); erros += lote.length;
+            feitos += lote.length; nqProg(feitos, fila.length, "Salvando: " + feitos + " de " + fila.length + "…"); nqRender(); return;
+          }
+          (j.resultados || []).forEach(function (r) {
+            var it = lote.filter(function (x) { return x.nome === r.nome; })[0]; if (!it) return;
+            if (r.pendente) { it.situacao = { cls: "nq-aviso", txt: "Ficou para depois", sub: r.erro }; return; }
+            it.feito = true;
+            if (r.ok) {
+              ok++;
+              it.situacao = { cls: "nq-ok", txt: r.jaExistia ? "Já estava no Drive" : "Salvo no Drive", url: r.url, sub: (r.nomeDrive ? r.nomeDrive + " · " : "") + (r.banco || "") };
+              if (qv.pdfs) qv.pdfs[it.chave] = r.url;
+            } else { erros++; it.situacao = { cls: "nq-err", txt: r.saida ? "Saída (não entra)" : "Não salvou", sub: r.erro }; }
+          });
+          criadas += (j.banco && j.banco.criadas) || 0; ligadas += (j.banco && j.banco.atualizadas) || 0;
+          feitos += lote.length; nqProg(feitos, fila.length, "Salvando: " + feitos + " de " + fila.length + "…"); nqRender();
+        }
+        var pos = 0;
+        async function trabalhador() { while (pos < lotes.length) { var l = lotes[pos++]; await mandar(l); } }
+        await Promise.all([trabalhador(), trabalhador()]);
+        nq.salvando = false; nqRender();
+        nqProg(1, 1, ok + " PDF(s) salvo(s) · " + ligadas + " nota(s) do banco ganharam o PDF · " + criadas + " nota(s) nova(s) no banco" + (erros ? " · " + erros + " com problema" : "") + ".");
+        toast(ok + " de " + fila.length + " PDF(s) salvos no Drive e ligados ao banco" + (erros ? " (" + erros + " com problema: veja a lista)" : "") + ".", !ok && erros);
+        try { if (typeof renderQive === "function" && qv.linhas && qv.linhas.length) renderQive(); } catch (e) {}
+      }
+      function nqAbrir() {
+        if (el("nqDrop").dataset.ok) return;
+        el("nqDrop").dataset.ok = "1";
+        var inp = el("nqInput"), drop = el("nqDrop");
+        drop.addEventListener("click", function () { inp.click(); });
+        drop.addEventListener("keydown", function (e) { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); inp.click(); } });
+        inp.addEventListener("change", function () { nqLerArquivos(inp.files); inp.value = ""; });
+        drop.addEventListener("dragover", function (e) { e.preventDefault(); drop.classList.add("arrastando"); });
+        drop.addEventListener("dragleave", function () { drop.classList.remove("arrastando"); });
+        drop.addEventListener("drop", function (e) { e.preventDefault(); drop.classList.remove("arrastando"); nqLerArquivos(e.dataTransfer.files); });
+        el("nqSalvar").addEventListener("click", nqSalvar);
+        el("nqLimpar").addEventListener("click", function () { if (nq.salvando) return; nq.itens = []; el("nqArq").textContent = "Clique ou arraste o arquivo aqui"; el("nqProg").classList.add("hidden"); nqRender(); });
+      }
+
       async function baixarPdfsQive() {
         var marc = Object.keys(qv.marcadas), porK = {};
         qv.linhas.forEach(function (n) { if (n.k) porK[n.k] = n; });
