@@ -7263,6 +7263,23 @@ html.tf-escuro .gst-chip{ background:#1a2a55 !important; color:#c9d6f5 !importan
     body.is-leitura .nav-link[onclick*="'cadastros'"],
     body.is-leitura .nav-link[onclick*="'emails'"],
     body.is-leitura #btn-editar-mapa{ display:none !important; }
+    /* ===== Aba Atividades (e-mails / extensão) ===== */
+    .ae-filtros{ display:flex; flex-wrap:wrap; gap:8px; align-items:center; }
+    .ae-filtros .form-select, .ae-filtros .form-control{ width:auto; min-width:150px; }
+    .ae-item{ border:1px solid var(--bs-border-color,#e2e8f0); border-left:4px solid #6c757d; border-radius:10px; padding:12px 14px; margin-bottom:10px; }
+    .ae-item.ae-vencida{ border-left-color:#dc3545; } .ae-item.ae-hoje{ border-left-color:#d39e00; }
+    .ae-item.ae-perto{ border-left-color:#fd7e14; } .ae-item.ae-emdia{ border-left-color:#0d6efd; } .ae-item.ae-ok{ border-left-color:#198754; opacity:.8; }
+    .ae-item h6{ margin:0; font-weight:700; }
+    .ae-meta{ font-size:12px; opacity:.75; }
+    .ae-ctx{ white-space:pre-wrap; font-size:13px; margin-top:8px; max-height:180px; overflow:auto; padding:8px 10px; border-radius:8px; background:rgba(127,127,127,.08); }
+    .ae-tag{ font-size:11px; font-weight:700; border-radius:20px; padding:2px 9px; white-space:nowrap; }
+    .ae-tag.vencida{ background:#dc3545; color:#fff; } .ae-tag.hoje{ background:#ffc107; color:#222; } .ae-tag.perto{ background:#fd7e14; color:#fff; }
+    .ae-tag.emdia{ background:#0d6efd; color:#fff; } .ae-tag.ok{ background:#198754; color:#fff; } .ae-tag.semprazo{ background:#6c757d; color:#fff; }
+    .ae-resumo{ display:flex; gap:10px; flex-wrap:wrap; margin-bottom:14px; }
+    .ae-resumo div{ flex:1; min-width:120px; border-radius:10px; padding:10px 14px; border:1px solid var(--bs-border-color,#e2e8f0); }
+    .ae-resumo b{ display:block; font-size:22px; }
+    body.is-leitura .ae-editar{ display:none !important; }
+    .ae-item{ background:rgba(255,255,255,.03); } .ae-resumo div{ background:rgba(255,255,255,.03); }
     body.is-gestor .btn-gestor{ display:inline-block !important; }
 
     /* Cabeçalho e abas internas */
@@ -7415,6 +7432,7 @@ html.tf-escuro .gst-chip{ background:#1a2a55 !important; color:#c9d6f5 !importan
     <nav class="pc-abas" id="navbarNav">
       <a class="nav-link active" onclick="switchView('mapa', this)">Mapa de Tarefas</a>
       <a class="nav-link" onclick="switchView('dashboard', this)">Dashboard Operacional</a>
+      <a class="nav-link" onclick="switchView('atividadesEmail', this)">Atividades</a>
       <a class="nav-link" onclick="switchView('prazos', this)">Controle de Prazos</a>
       <a class="nav-link" onclick="switchView('cadastros', this)">Cadastros</a>
       <a class="nav-link" onclick="switchView('emails', this)">E-mails</a>
@@ -7462,6 +7480,28 @@ html.tf-escuro .gst-chip{ background:#1a2a55 !important; color:#c9d6f5 !importan
       <div id="container-atividades" class="accordion">
         <div class="text-center py-5"><div class="spinner-border text-primary" role="status"></div><p>A carregar base de dados...</p></div>
       </div>
+    </div>
+
+    <!-- TELA: ATIVIDADES (avulsas / criadas pela extensão a partir do Gmail) -->
+    <div id="view-atividadesEmail" class="view-section">
+      <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+        <div>
+          <h3 class="fw-bold mb-0">Atividades</h3>
+          <span class="text-muted small">Atividades lançadas aqui ou pela extensão do Chrome a partir de um e-mail.</span>
+        </div>
+        <button class="btn btn-primary fw-bold ae-editar" onclick="aeNova()">+ Nova atividade</button>
+      </div>
+      <div class="ae-resumo" id="ae-resumo"></div>
+      <div class="ae-filtros mb-3">
+        <select id="ae-f-status" class="form-select" onchange="aeRender()">
+          <option value="abertas">Em aberto</option><option value="Pendente">Pendentes</option><option value="Em andamento">Em andamento</option>
+          <option value="Concluída">Concluídas</option><option value="todas">Todas</option>
+        </select>
+        <select id="ae-f-resp" class="form-select" onchange="aeRender()"><option value="">Todos os responsáveis</option></select>
+        <input id="ae-f-busca" class="form-control" placeholder="🔍 Buscar..." oninput="aeRender()">
+        <button class="btn btn-outline-secondary" onclick="carregarAtividadesEmail()" title="Atualizar">↻</button>
+      </div>
+      <div id="ae-lista"><div class="text-center py-4 text-muted">Carregando...</div></div>
     </div>
 
     <!-- TELA 3: CONTROLE DE PRAZOS -->
@@ -7774,6 +7814,22 @@ html.tf-escuro .gst-chip{ background:#1a2a55 !important; color:#c9d6f5 !importan
           <div class="mb-3"><label class="form-label fw-bold">Links ou Roteiros</label><input type="text" class="form-control" id="add-sub-link"></div>
       </div>
       <div class="modal-footer border-top"><button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button><button type="button" class="btn btn-success" onclick="salvarNovaSub()">Adicionar Tarefa</button></div>
+  </div></div></div>
+
+  <!-- Modal: nova / editar atividade (aba Atividades) -->
+  <div class="modal fade" id="modalAtividadeEmail" tabindex="-1"><div class="modal-dialog modal-lg"><div class="modal-content">
+      <div class="modal-header border-bottom"><h5 class="modal-title text-primary" id="ae-m-titulo">Nova atividade</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+      <div class="modal-body">
+          <input type="hidden" id="ae-m-id">
+          <div class="mb-3"><label class="form-label fw-bold">Assunto</label><input type="text" class="form-control" id="ae-m-assunto" maxlength="200"></div>
+          <div class="row g-3 mb-3">
+            <div class="col-md-6"><label class="form-label fw-bold">Responsável</label><select class="form-select" id="ae-m-resp"></select></div>
+            <div class="col-md-6"><label class="form-label fw-bold">Prazo</label><input type="date" class="form-control" id="ae-m-prazo"></div>
+          </div>
+          <div class="mb-3"><label class="form-label fw-bold">Contexto</label><textarea class="form-control" id="ae-m-contexto" rows="6"></textarea></div>
+          <div class="mb-1" id="ae-m-obs-wrap"><label class="form-label fw-bold text-muted">Observações</label><textarea class="form-control" id="ae-m-obs" rows="2"></textarea></div>
+      </div>
+      <div class="modal-footer border-top"><button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button><button type="button" class="btn btn-primary" id="ae-m-salvar" onclick="aeSalvar()">Salvar</button></div>
   </div></div></div>
 
   <script src="https://cdnjs.cloudflare.com/ajax/libs/bootstrap/5.3.0/js/bootstrap.bundle.min.js"></script>
@@ -9134,6 +9190,130 @@ html.tf-escuro .gst-chip{ background:#1a2a55 !important; color:#c9d6f5 !importan
           mostrarNotificacao("Atividade Salva com Sucesso!"); 
       }).salvarNovaAtividade(a, s, r);
     }
+  </script>
+  <script>
+    // ==========================================
+    // ABA ATIVIDADES (avulsas / criadas a partir de e-mails pela extensão do Chrome)
+    // ==========================================
+    var aeDados = { atividades: [], responsaveis: [], eu: {} };
+    function aeEsc(s) { return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#039;'); }
+    function aeData(br) { var m = /^(\d{2})\/(\d{2})\/(\d{4})/.exec(br || ''); return m ? new Date(+m[3], +m[2] - 1, +m[1]) : null; }
+    function aeIso(br) { var m = /^(\d{2})\/(\d{2})\/(\d{4})/.exec(br || ''); return m ? m[3] + '-' + m[2] + '-' + m[1] : ''; }
+    function aeSituacao(a) {
+      if (a.status === 'Concluída') return { cls: 'ok', txt: 'Concluída' };
+      var d = aeData(a.prazo); if (!d) return { cls: 'semprazo', txt: 'Sem prazo' };
+      var hoje = new Date(); hoje.setHours(0, 0, 0, 0);
+      var dias = Math.round((d - hoje) / 86400000);
+      if (dias < 0) return { cls: 'vencida', txt: 'Vencida há ' + (-dias) + ' dia' + (dias === -1 ? '' : 's') };
+      if (dias === 0) return { cls: 'hoje', txt: 'Vence hoje' };
+      if (dias <= 2) return { cls: 'perto', txt: 'Vence em ' + dias + ' dia' + (dias === 1 ? '' : 's') };
+      return { cls: 'emdia', txt: 'Em dia' };
+    }
+    function aeErro(err) { alert('Não foi possível concluir: ' + (err && err.message ? err.message : err)); }
+    function carregarAtividadesEmail() {
+      var l = document.getElementById('ae-lista');
+      if (l && !aeDados.atividades.length) l.innerHTML = '<div class="text-center py-4 text-muted">Carregando...</div>';
+      google.script.run.withSuccessHandler(function (json) {
+        aeDados = JSON.parse(json);
+        var sel = document.getElementById('ae-f-resp'), atual = sel.value;
+        sel.innerHTML = '<option value="">Todos os responsáveis</option>' + aeDados.responsaveis.map(function (r) { return '<option>' + aeEsc(r.nome) + '</option>'; }).join('');
+        sel.value = atual;
+        aeRender();
+      }).withFailureHandler(function (err) {
+        document.getElementById('ae-lista').innerHTML = '<div class="alert alert-danger">' + aeEsc(err && err.message ? err.message : err) + '</div>';
+      }).getAtividadesEmail();
+    }
+    function aeRender() {
+      var fs = document.getElementById('ae-f-status').value, fr = document.getElementById('ae-f-resp').value;
+      var fb = document.getElementById('ae-f-busca').value.trim().toLowerCase();
+      var todas = aeDados.atividades || [];
+      var abertas = todas.filter(function (a) { return a.status !== 'Concluída'; });
+      var cont = { vencida: 0, hoje: 0, perto: 0 };
+      abertas.forEach(function (a) { var s = aeSituacao(a).cls; if (cont[s] != null) cont[s]++; });
+      document.getElementById('ae-resumo').innerHTML =
+        '<div><small>Em aberto</small><b>' + abertas.length + '</b></div>' +
+        '<div><small>Vencidas</small><b class="text-danger">' + cont.vencida + '</b></div>' +
+        '<div><small>Vencem hoje</small><b class="text-warning">' + cont.hoje + '</b></div>' +
+        '<div><small>Concluídas</small><b class="text-success">' + (todas.length - abertas.length) + '</b></div>';
+      var lista = todas.filter(function (a) {
+        if (fs === 'abertas' && a.status === 'Concluída') return false;
+        if (fs !== 'abertas' && fs !== 'todas' && a.status !== fs) return false;
+        if (fr && a.responsavel !== fr) return false;
+        if (fb && (a.assunto + ' ' + a.contexto + ' ' + a.emailDe + ' ' + a.responsavel + ' ' + a.id).toLowerCase().indexOf(fb) < 0) return false;
+        return true;
+      });
+      lista.sort(function (x, y) {
+        var dx = aeData(x.prazo), dy = aeData(y.prazo);
+        if ((x.status === 'Concluída') !== (y.status === 'Concluída')) return x.status === 'Concluída' ? 1 : -1;
+        if (!dx && !dy) return 0; if (!dx) return 1; if (!dy) return -1; return dx - dy;
+      });
+      var gestor = !!(aeDados.eu && aeDados.eu.gestor);
+      document.getElementById('ae-lista').innerHTML = lista.length ? lista.map(function (a) {
+        var s = aeSituacao(a), id = aeEsc(a.id);
+        var btn = function (st, txt, cls) { return '<button class="btn btn-sm ' + (a.status === st ? 'btn-' + cls : 'btn-outline-' + cls) + '" onclick="aeStatus(\'' + id + '\', \'' + st + '\', this)">' + txt + '</button>'; };
+        return '<div class="ae-item ae-' + s.cls + '">' +
+          '<div class="d-flex flex-wrap justify-content-between gap-2 align-items-start">' +
+            '<div style="flex:1;min-width:240px"><h6>' + aeEsc(a.assunto) + ' <span class="ae-tag ' + s.cls + '">' + aeEsc(s.txt) + '</span></h6>' +
+            '<div class="ae-meta">' + id + ' · Responsável: <b>' + aeEsc(a.responsavel) + '</b> · Prazo: <b>' + aeEsc(a.prazo || 'sem prazo') + '</b> · Status: <b>' + aeEsc(a.status) + '</b>' +
+            '<br>Lançada por ' + aeEsc(a.criadoPor) + ' em ' + aeEsc(a.criadoEm) +
+            (a.emailDe ? ' · ✉️ E-mail de ' + aeEsc(a.emailDe) + (a.emailLink ? ' · <a href="' + aeEsc(a.emailLink) + '" target="_blank" rel="noopener">abrir no Gmail ↗</a>' : '') : '') +
+            (a.concluidoPor ? '<br>Concluída por ' + aeEsc(a.concluidoPor) + ' em ' + aeEsc(a.concluidoEm) : '') + '</div></div>' +
+            '<div class="d-flex gap-1 ae-editar" style="white-space:nowrap">' +
+              '<div class="btn-group btn-group-sm">' + btn('Concluída', '✔', 'success') + btn('Em andamento', '▶', 'primary') + btn('Pendente', '⏸', 'secondary') + '</div>' +
+              '<button class="btn btn-sm btn-outline-primary" title="Editar" onclick="aeEditar(\'' + id + '\')">✏️</button>' +
+              (gestor ? '<button class="btn btn-sm btn-outline-danger" title="Arquivar (somente gestores)" onclick="aeArquivar(\'' + id + '\')">🗑️</button>' : '') +
+            '</div>' +
+          '</div>' +
+          (a.contexto ? '<div class="ae-ctx">' + aeEsc(a.contexto) + '</div>' : '') +
+          (a.obs ? '<div class="ae-meta mt-2">📝 ' + aeEsc(a.obs) + '</div>' : '') +
+        '</div>';
+      }).join('') : '<div class="text-center py-4 text-muted">Nenhuma atividade aqui.</div>';
+    }
+    function aeStatus(id, st, b) {
+      var g = b ? b.closest('.btn-group') : null; if (g) g.querySelectorAll('button').forEach(function (x) { x.disabled = true; });
+      google.script.run.withSuccessHandler(function () { carregarAtividadesEmail(); if (typeof mostrarNotificacao === 'function') mostrarNotificacao('Status alterado para "' + st + '".'); })
+        .withFailureHandler(function (e) { if (g) g.querySelectorAll('button').forEach(function (x) { x.disabled = false; }); aeErro(e); })
+        .atualizarAtividadeEmail(id, { status: st });
+    }
+    function aeAbrirModal(a) {
+      document.getElementById('ae-m-titulo').textContent = a ? 'Editar atividade ' + a.id : 'Nova atividade';
+      document.getElementById('ae-m-id').value = a ? a.id : '';
+      document.getElementById('ae-m-assunto').value = a ? a.assunto : '';
+      document.getElementById('ae-m-contexto').value = a ? a.contexto : '';
+      document.getElementById('ae-m-prazo').value = a ? aeIso(a.prazo) : '';
+      document.getElementById('ae-m-obs').value = a ? a.obs : '';
+      document.getElementById('ae-m-obs-wrap').style.display = a ? '' : 'none';
+      var sel = document.getElementById('ae-m-resp');
+      sel.innerHTML = aeDados.responsaveis.map(function (r) { return '<option>' + aeEsc(r.nome) + '</option>'; }).join('');
+      sel.value = a ? a.responsavel : ((aeDados.eu && aeDados.eu.nome) || '');
+      new bootstrap.Modal(document.getElementById('modalAtividadeEmail')).show();
+    }
+    function aeNova() { aeAbrirModal(null); }
+    function aeEditar(id) { aeAbrirModal(aeDados.atividades.filter(function (a) { return a.id === id; })[0]); }
+    function aeSalvar() {
+      var id = document.getElementById('ae-m-id').value;
+      var d = { assunto: document.getElementById('ae-m-assunto').value.trim(), responsavel: document.getElementById('ae-m-resp').value,
+        prazo: document.getElementById('ae-m-prazo').value, contexto: document.getElementById('ae-m-contexto').value };
+      if (!d.assunto) return alert('Preencha o assunto.');
+      if (!d.responsavel) return alert('Escolha o responsável.');
+      var b = document.getElementById('ae-m-salvar'); b.disabled = true;
+      var fim = function (msg) { b.disabled = false; bootstrap.Modal.getInstance(document.getElementById('modalAtividadeEmail')).hide(); carregarAtividadesEmail(); if (typeof mostrarNotificacao === 'function') mostrarNotificacao(msg); };
+      var r = google.script.run.withFailureHandler(function (e) { b.disabled = false; aeErro(e); });
+      if (id) { d.obs = document.getElementById('ae-m-obs').value; r.withSuccessHandler(function () { fim('Atividade atualizada!'); }).atualizarAtividadeEmail(id, d); }
+      else { d.origem = 'Portal'; r.withSuccessHandler(function (res) { fim('Atividade ' + ((res && res.id) || '') + ' criada!'); }).criarAtividadeEmail(d); }
+    }
+    function aeArquivar(id) {
+      if (!confirm('Arquivar a atividade ' + id + '?\n\nEla sai da aba, mas continua guardada na planilha.')) return;
+      google.script.run.withSuccessHandler(function () { carregarAtividadesEmail(); if (typeof mostrarNotificacao === 'function') mostrarNotificacao('Atividade arquivada.'); })
+        .withFailureHandler(aeErro).arquivarAtividadeEmail(id);
+    }
+    (function () {
+      function ligar() {
+        var a = document.querySelector('[onclick*="switchView(\'atividadesEmail\'"]');
+        if (a) a.addEventListener('click', carregarAtividadesEmail);
+      }
+      if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', ligar); else ligar();
+    })();
   </script>
 
   </template>
