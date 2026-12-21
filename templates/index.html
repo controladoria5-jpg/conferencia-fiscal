@@ -7489,7 +7489,10 @@ html.tf-escuro .gst-chip{ background:#1a2a55 !important; color:#c9d6f5 !importan
           <h3 class="fw-bold mb-0">Atividades</h3>
           <span class="text-muted small">Atividades lançadas aqui ou pela extensão do Chrome a partir de um e-mail.</span>
         </div>
-        <button class="btn btn-primary fw-bold ae-editar" onclick="aeNova()">+ Nova atividade</button>
+        <div class="d-flex gap-2">
+          <button class="btn btn-outline-danger fw-bold ae-editar" onclick="aeRemoverLista()" title="Remove todas as atividades que estão aparecendo na lista (use os filtros antes)">🗑️ Remover atividades</button>
+          <button class="btn btn-primary fw-bold ae-editar" onclick="aeNova()">+ Nova atividade</button>
+        </div>
       </div>
       <div class="ae-resumo" id="ae-resumo"></div>
       <div class="ae-filtros mb-3">
@@ -9235,7 +9238,7 @@ html.tf-escuro .gst-chip{ background:#1a2a55 !important; color:#c9d6f5 !importan
         '<div><small>Vencidas</small><b class="text-danger">' + cont.vencida + '</b></div>' +
         '<div><small>Vencem hoje</small><b class="text-warning">' + cont.hoje + '</b></div>' +
         '<div><small>Concluídas</small><b class="text-success">' + (todas.length - abertas.length) + '</b></div>';
-      var lista = todas.filter(function (a) {
+      var lista = aeListaAtual = todas.filter(function (a) {
         if (fs === 'abertas' && a.status === 'Concluída') return false;
         if (fs !== 'abertas' && fs !== 'todas' && a.status !== fs) return false;
         if (fr && a.responsavel !== fr) return false;
@@ -9261,7 +9264,7 @@ html.tf-escuro .gst-chip{ background:#1a2a55 !important; color:#c9d6f5 !importan
             '<div class="d-flex gap-1 ae-editar" style="white-space:nowrap">' +
               '<div class="btn-group btn-group-sm">' + btn('Concluída', '✔', 'success') + btn('Em andamento', '▶', 'primary') + btn('Pendente', '⏸', 'secondary') + '</div>' +
               '<button class="btn btn-sm btn-outline-primary" title="Editar" onclick="aeEditar(\'' + id + '\')">✏️</button>' +
-              (gestor ? '<button class="btn btn-sm btn-outline-danger" title="Arquivar (somente gestores)" onclick="aeArquivar(\'' + id + '\')">🗑️</button>' : '') +
+              (aePodeRemover(a) ? '<button class="btn btn-sm btn-outline-danger" title="Remover esta atividade" onclick="aeRemover([\'' + id + '\'])">🗑️</button>' : '') +
             '</div>' +
           '</div>' +
           (a.contexto ? '<div class="ae-ctx">' + aeEsc(a.contexto) + '</div>' : '') +
@@ -9301,6 +9304,28 @@ html.tf-escuro .gst-chip{ background:#1a2a55 !important; color:#c9d6f5 !importan
       var r = google.script.run.withFailureHandler(function (e) { b.disabled = false; aeErro(e); });
       if (id) { d.obs = document.getElementById('ae-m-obs').value; r.withSuccessHandler(function () { fim('Atividade atualizada!'); }).atualizarAtividadeEmail(id, d); }
       else { d.origem = 'Portal'; r.withSuccessHandler(function (res) { fim('Atividade ' + ((res && res.id) || '') + ' criada!'); }).criarAtividadeEmail(d); }
+    }
+    var aeListaAtual = [];
+    function aePodeRemover(a) {
+      var eu = aeDados.eu || {}; if (eu.gestor) return true;
+      var n = String(eu.nome || '').trim().toLowerCase(), e = String(eu.email || '').toLowerCase();
+      return [a.criadoPor, a.responsavel].some(function (x) { x = String(x || '').trim().toLowerCase(); return x && (x === n || x === e); });
+    }
+    function aeRemover(ids) {
+      if (!ids.length) return;
+      var msg = ids.length === 1 ? 'Remover a atividade ' + ids[0] + '?' : 'Remover ' + ids.length + ' atividade(s)?';
+      if (!confirm(msg + '\n\nEla(s) será(ão) apagada(s) da planilha. Não dá para desfazer pelo Portal.')) return;
+      google.script.run.withSuccessHandler(function (r) {
+        carregarAtividadesEmail();
+        var t = (r && r.removidas || 0) + ' atividade(s) removida(s).';
+        if (r && r.negadas && r.negadas.length) t += ' ' + r.negadas.length + ' não removida(s): só o gestor, quem lançou ou o responsável pode remover.';
+        if (typeof mostrarNotificacao === 'function') mostrarNotificacao(t); else alert(t);
+      }).withFailureHandler(aeErro).excluirAtividadesEmail(ids);
+    }
+    function aeRemoverLista() {
+      var ids = aeListaAtual.filter(aePodeRemover).map(function (a) { return a.id; });
+      if (!ids.length) return alert('Nenhuma atividade na lista que você possa remover. Ajuste os filtros.');
+      aeRemover(ids);
     }
     function aeArquivar(id) {
       if (!confirm('Arquivar a atividade ' + id + '?\n\nEla sai da aba, mas continua guardada na planilha.')) return;
