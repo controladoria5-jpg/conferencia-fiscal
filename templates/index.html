@@ -6680,10 +6680,22 @@ html.tf-escuro .gst-chip{ background:#1a2a55 !important; color:#c9d6f5 !importan
       <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5">
         <h2 class="text-lg font-extrabold text-slate-800">Notas Qive (PDFs)</h2>
         <p class="text-xs text-slate-500 mt-1">No Qive, marque as notas e use <b>Baixar e compartilhar → PDF</b> (pode vir junto com os XMLs). Coloque o <b>.zip</b> aqui: o site lê cada DANFe, salva na pasta do mês da empresa destinatária com o nome padrão (<b>EMPRESA_D_NÚMERO FORNECEDOR.pdf</b>) e liga o PDF à nota no banco. As notas que estavam sem PDF passam a mostrar o PDF em todas as abas.</p>
-        <div id="nqDrop" class="qv-drop mt-4" tabindex="0" role="button">
-          <div class="qv-drop-tit">Arquivo do Qive <span>.zip (ou os PDFs soltos)</span></div>
-          <div class="qv-drop-arq" id="nqArq">Clique ou arraste o arquivo aqui</div>
-          <input id="nqInput" type="file" accept=".zip,.pdf,.xml" multiple class="hidden" />
+        <div class="mt-4 grid gap-3 md:grid-cols-2">
+          <div id="nqDrop" class="qv-drop" tabindex="0" role="button">
+            <div class="qv-drop-tit">Arquivo do Qive <span>.zip (ou os PDFs soltos)</span></div>
+            <div class="qv-drop-arq" id="nqArq">Clique ou arraste o arquivo aqui</div>
+            <input id="nqInput" type="file" accept=".zip,.pdf,.xml" multiple class="hidden" />
+          </div>
+          <div id="nqDropVm" class="qv-drop" tabindex="0" role="button">
+            <div class="qv-drop-tit">Livro de entradas do Viman <span>LF079 .csv (opcional)</span></div>
+            <div class="qv-drop-arq" id="nqArqVm">Clique ou arraste o arquivo aqui</div>
+            <input id="nqInputVm" type="file" accept=".csv,.txt" class="hidden" />
+          </div>
+        </div>
+        <div id="nqEmpVmWrap" class="hidden mt-3 flex flex-wrap items-center gap-2 text-sm">
+          <span class="font-bold text-slate-600">Empresa do livro do Viman:</span>
+          <select id="nqEmpVm" class="rounded-lg border border-slate-300 px-3 py-2 text-sm"></select>
+          <span id="nqEmpVmInfo" class="text-xs text-slate-500"></span>
         </div>
         <div id="nqResumo" class="mt-3 flex flex-wrap gap-2"></div>
         <div id="nqProg" class="hidden mt-3"><div class="nq-barra"><div id="nqBarra"></div></div><div id="nqProgTxt" class="text-xs text-slate-500 mt-1"></div></div>
@@ -6691,13 +6703,19 @@ html.tf-escuro .gst-chip{ background:#1a2a55 !important; color:#c9d6f5 !importan
       <div id="nqResultado" class="hidden bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
         <div class="flex flex-wrap items-center gap-3 px-5 py-4 border-b border-slate-200">
           <b class="text-sm text-slate-700" id="nqTitLista"></b>
+          <div id="nqVer" class="inline-flex p-1 rounded-xl bg-slate-100 border border-slate-200" role="group" aria-label="O que mostrar">
+            <button type="button" data-v="todas" class="gst-modo px-3 py-1.5 rounded-lg text-xs font-bold cursor-pointer">Todas</button>
+            <button type="button" data-v="compdf" class="gst-modo px-3 py-1.5 rounded-lg text-xs font-bold cursor-pointer">Com PDF</button>
+            <button type="button" data-v="sempdf" class="gst-modo px-3 py-1.5 rounded-lg text-xs font-bold cursor-pointer">Sem PDF (só no Viman)</button>
+            <button type="button" data-v="soqive" class="gst-modo px-3 py-1.5 rounded-lg text-xs font-bold cursor-pointer">Só no Qive</button>
+          </div>
           <div class="flex-1"></div>
           <button type="button" id="nqLimpar" class="px-4 py-2.5 rounded-lg border border-slate-300 text-slate-600 hover:bg-slate-50 text-sm font-bold cursor-pointer">Limpar</button>
           <button type="button" id="nqSalvar" class="px-5 py-2.5 rounded-lg bg-[#2F6BFF] hover:bg-[#3D7BFF] text-white text-sm font-extrabold cursor-pointer disabled:opacity-60">Salvar no Drive e no banco</button>
         </div>
         <div class="overflow-auto" style="max-height:68vh">
           <table class="qv-tab w-full text-sm">
-            <thead><tr><th>Arquivo</th><th>Empresa (dest.)</th><th>Nº</th><th>Fornecedor</th><th>Emissão</th><th class="text-right">Valor</th><th>Situação</th></tr></thead>
+            <thead><tr><th>Arquivo</th><th>Empresa (dest.)</th><th>Nº</th><th>Fornecedor</th><th>Emissão</th><th class="text-right">Valor</th><th>Viman</th><th>Situação</th></tr></thead>
             <tbody id="nqCorpo"></tbody>
           </table>
         </div>
@@ -26207,7 +26225,72 @@ async function descGravar() {
         renderQive();
       }
       // ===================== NOTAS QIVE (.zip de PDFs do Qive → Drive + banco) =====================
-      var nq = { itens: [], lendo: false, salvando: false };
+      var nq = { itens: [], lendo: false, salvando: false, viman: null, ver: "todas" };
+      // empresas do grupo pelo CNPJ (com as filiais da Surgilog)
+      var NQ_EMP = Object.assign({}, CNPJ_EMPRESA, { "34565565000138": "SURGILOG F01", "34565565000219": "SURGILOG F02", "34565565000308": "SURGILOG F03", "34565565000480": "SURGILOG F04", "34565565000561": "SURGILOG F05", "34565565000642": "SURGILOG F06" });
+      function nqEmpBase(cnpj) { var n = NQ_EMP[cnpj] || ""; return /^SURGILOG/.test(n) ? "SURGILOG" : n; }
+      function nqFmt(n) { return Number(n || 0).toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
+      // Livro de entradas do Viman (LF079): uma linha por nota, com a chave de acesso
+      async function nqLerViman(file) {
+        var rows = lerCsvTexto(await file.arrayBuffer());
+        var hi = rows.findIndex(function (r) { return r.some(function (c) { return /chave de acesso/i.test(c); }) && r.some(function (c) { return /numero nota/i.test(semAcento(c)); }); });
+        if (hi < 0) throw new Error("Não achei as colunas do livro (Número nota / Chave de acesso). Confira se é o LF079 em .csv.");
+        var h = rows[hi].map(semAcento), col = function (re) { return h.findIndex(function (c) { return re.test(c); }); };
+        var c = { cfop: col(/^codigo$/), desc: col(/descricao do codigo/), emis: col(/^data emissao/), ent: col(/^data entrada/), mod: col(/^modelo/), num: col(/^numero nota/),
+          cf: col(/cli\/2-for/), cnpj: col(/^cnpj/), nome: col(/^nome$/), valor: col(/^valor contabil/), chave: col(/chave de acesso/) };
+        var linhas = [], porChave = {}, contEmit = {};
+        rows.slice(hi + 1).forEach(function (r) {
+          var ch = soDig(r[c.chave]); if (ch.length !== 44) return;
+          var d = String(r[c.emis] || "").trim(), m = /^(\d{2})\/(\d{2})\/(\d{2,4})$/.exec(d);
+          var l = { chave: ch, numero: numSemZeros(r[c.num]) || String(parseInt(ch.slice(25, 34), 10)), data: m ? m[1] + "/" + m[2] + "/" + (m[3].length === 2 ? "20" + m[3] : m[3]) : d,
+            cnpjPart: soDig(r[c.cnpj]), nome: String(r[c.nome] || "").trim(), valor: valorNum(r[c.valor]), cfop: r[c.cfop] || "", natureza: r[c.desc] || "",
+            modelo: String(r[c.mod] || ""), cliente: String(r[c.cf] || "").trim() === "1" };
+          if (porChave[ch]) return;
+          porChave[ch] = l; linhas.push(l);
+          // nota emitida pela própria empresa (devolução/retorno de cliente): o emitente da chave é a dona do livro
+          var em = ch.slice(6, 20); if (l.cliente && NQ_EMP[em]) contEmit[em] = (contEmit[em] || 0) + 1;
+        });
+        if (!linhas.length) throw new Error("O livro não tem notas com chave de acesso.");
+        var achada = Object.keys(contEmit).sort(function (a, b) { return contEmit[b] - contEmit[a]; })[0] || "";
+        // sem notas próprias: a empresa que nunca aparece como fornecedor/cliente no livro e é emitente de alguma chave fica de fora; pede para escolher
+        nq.viman = { arquivo: file.name, linhas: linhas, porChave: porChave, cnpj: achada, auto: !!achada };
+        var sel = el("nqEmpVm");
+        sel.innerHTML = '<option value="">Escolha a empresa…</option>' + Object.keys(NQ_EMP).sort(function (a, b) { return NQ_EMP[a].localeCompare(NQ_EMP[b]); })
+          .map(function (k) { return '<option value="' + k + '">' + nqEsc(NQ_EMP[k]) + '</option>'; }).join("");
+        sel.value = achada;
+        el("nqEmpVmWrap").classList.remove("hidden");
+        el("nqEmpVmInfo").textContent = achada ? "identificada pelas notas emitidas pela própria empresa — confira" : "não deu para identificar: escolha a empresa";
+        el("nqArqVm").textContent = file.name + " · " + linhas.length + " nota(s)";
+        nqRender();
+      }
+      // junta PDF + Viman de uma nota (valor, empresa, nome do parceiro)
+      function nqCruzar(it) {
+        var vm = nq.viman && it.chave ? nq.viman.porChave[it.chave] : null;
+        it.vm = vm || null;
+        if (!vm) return;
+        var cnpjEmp = nq.viman.cnpj, emit = it.chave.slice(6, 20);
+        if (cnpjEmp && !it.empresa) { it.empresa = nqEmpBase(cnpjEmp); it.destCnpj = cnpjEmp; }
+        if (cnpjEmp && emit === cnpjEmp) { it.destCnpj = cnpjEmp; it.empresa = nqEmpBase(cnpjEmp); it.parceiroNome = vm.nome; it.emitNome = vm.nome; }   // nota própria de entrada (o parceiro é o cliente do livro)
+        if (!it.emitNome) it.emitNome = vm.nome;
+        if (!it.dataEmissao) it.dataEmissao = vm.data;
+        var vPdf = nqNum(it.valor);
+        if (!(vPdf > 0) && vm.valor > 0) { it.valor = nqFmt(vm.valor); it.valorDoViman = true; }
+        it.divergeValor = vPdf > 0 && vm.valor > 0 && Math.abs(vPdf - vm.valor) > 0.01;
+        it.outraEmpresa = !!(cnpjEmp && it.empresa && nqEmpBase(cnpjEmp) !== it.empresa);
+      }
+      function nqSituacao(it) {
+        if (it.feito) return it.situacao;
+        if (!it.chave) return { cls: "nq-err", txt: "Sem chave de acesso", sub: it.erroLeitura || "Não achei a chave (44 dígitos) no PDF nem no nome do arquivo." };
+        if (!it.empresa) return { cls: "nq-aviso", txt: "Destinatário fora do grupo", sub: empresaDoCnpj(it.chave.slice(6, 20)) ? "Parece nota de saída: não entra aqui." : "Confira se é nota de entrada do grupo." };
+        if (!(nqNum(it.valor) > 0)) return { cls: "nq-err", txt: "Valor não lido", sub: "Digite o valor da nota (V. TOTAL DA NOTA) no campo Valor para poder salvar." };
+        var sub = [];
+        if (it.valorDoViman) sub.push("valor do Viman (não deu para ler no DANFe)");
+        if (it.divergeValor) sub.push("⚠️ valor do DANFe diferente do Viman (R$ " + nqFmt(it.vm.valor) + ")");
+        if (it.outraEmpresa) sub.push("⚠️ o PDF é de " + it.empresa + ", o livro é de " + nqEmpBase(nq.viman.cnpj));
+        if (nq.viman && !it.vm) sub.push("não está no livro do Viman");
+        if (qv.pdfs && qv.pdfs[it.chave]) return { cls: "nq-aviso", txt: "Já tem PDF salvo", url: qv.pdfs[it.chave], sub: ["vai conferir e completar o banco"].concat(sub).join(" · ") };
+        return { cls: it.divergeValor || it.outraEmpresa ? "nq-aviso" : "", txt: "Pronto para salvar", sub: sub.join(" · ") };
+      }
       function nqEsc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
       function nqChaveOk(ch) {
         if (!/^\d{44}$/.test(ch)) return false;
@@ -26233,13 +26316,28 @@ async function descGravar() {
       async function nqTextoPdf(bytes) {
         if (!window.pdfjsLib) throw new Error("O leitor de PDF não carregou.");
         var pdf = await pdfjsLib.getDocument({ data: bytes.slice() }).promise;
-        var partes = [];
+        var partes = [], itens = [];
         for (var p = 1; p <= Math.min(pdf.numPages, 2); p++) {
           var c = await (await pdf.getPage(p)).getTextContent();
           partes.push(c.items.map(function (i) { return i.str; }).join(" "));
           if (typeof linhasVisuaisDoPdf === "function") { try { partes.push(linhasVisuaisDoPdf(c.items).join("\n")); } catch (e) {} }
+          if (p === 1) c.items.forEach(function (i) { if (i.str && i.str.trim()) itens.push({ s: i.str.trim(), x: i.transform[4], y: i.transform[5], w: i.width || 0 }); });
         }
-        return partes.join("\n");
+        return { texto: partes.join("\n"), itens: itens };
+      }
+      // "1.234,56" -> 1234.56 (0 se não for valor)
+      function nqNum(v) { var m = /^\d{1,3}(?:\.\d{3})*,\d{2}$|^\d+,\d{2}$/.exec(String(v || "").trim()); return m ? Number(m[0].replace(/\./g, "").replace(",", ".")) : 0; }
+      // valor da nota pelo quadro "V. TOTAL DA NOTA": o número logo abaixo do rótulo, na mesma coluna
+      function nqValorPorPosicao(itens) {
+        var rot = (itens || []).filter(function (i) { return /TOTAL\s+DA\s+NOTA/i.test(i.s); });
+        var melhor = 0;
+        rot.forEach(function (r) {
+          var cand = itens.filter(function (i) {
+            return nqNum(i.s) > 0 && i.y < r.y && r.y - i.y < 40 && (i.x + i.w) > r.x - 15 && i.x < r.x + Math.max(r.w, 60) + 25;
+          }).sort(function (a, b) { return (r.y - a.y) - (r.y - b.y); });
+          if (cand.length && !melhor) melhor = nqNum(cand[0].s);
+        });
+        return melhor;
       }
       function nqDadosDanfe(txt) {
         var t = String(txt || "").replace(/\s+/g, " ");
@@ -26247,7 +26345,8 @@ async function descGravar() {
         (t.match(/\d{2}\.\d{3}\.\d{3}\/\d{4}-\d{2}/g) || []).forEach(function (c) { c = soDig(c); if (d.cnpjs.indexOf(c) === -1) d.cnpjs.push(c); });
         var m = /RECEBEMOS DE\s+(.+?)\s+OS PRODUTOS/i.exec(t); if (m) d.emitNome = m[1].trim().slice(0, 120);
         m = /DATA\s+D[AE]\s+EMISS[ÃA]O\D{0,60}?(\d{2}\/\d{2}\/\d{4})/i.exec(t) || /(\d{2}\/\d{2}\/\d{4})/.exec(t); if (m) d.dataEmissao = m[1];
-        m = /VALOR\s+TOTAL\s+DA\s+NOTA\D{0,80}?(\d{1,3}(?:\.\d{3})*,\d{2})/i.exec(t); if (m) d.valor = m[1];
+        // valor: 1º o canhoto ("... VALOR TOTAL: R$ 2.896,20 DESTINATÁRIO ..."); o quadro do total vem pela posição (nqValorPorPosicao)
+        m = /VALOR\s+TOTAL\s*:\s*R?\$?\s*(\d{1,3}(?:\.\d{3})*,\d{2})/i.exec(t); if (m) d.valor = m[1];
         d.chave = nqAcharChave(t);
         return d;
       }
@@ -26300,20 +26399,25 @@ async function descGravar() {
           for (var k = 0; k < pdfs.length; k++) {
             nqProg(k, pdfs.length, "Lendo os DANFEs: " + (k + 1) + " de " + pdfs.length + "…");
             var it = { nome: pdfs[k].nome, bytes: pdfs[k].bytes, cnpjs: [] };
-            try { Object.assign(it, nqDadosDanfe(await nqTextoPdf(pdfs[k].bytes))); } catch (e) { it.erroLeitura = e.message; }
+            try {
+              var lido = await nqTextoPdf(pdfs[k].bytes);
+              Object.assign(it, nqDadosDanfe(lido.texto));
+              var vPos = nqValorPorPosicao(lido.itens);
+              if (vPos > 0 && (!nqNum(it.valor) || Math.abs(nqNum(it.valor) - vPos) > 0.009)) {
+                // canhoto e quadro do total divergem (ou canhoto sem valor): fica com o quadro do total
+                it.valor = vPos.toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+              }
+            } catch (e) { it.erroLeitura = e.message; }
             var chNome = nqAcharChave(it.nome); if (chNome) it.chave = chNome;
             if (it.chave && xmls[it.chave]) { var x = xmls[it.chave]; it.destCnpj = x.destCnpj; it.emitNome = x.emitNome || it.emitNome; it.dataEmissao = x.dataEmissao || it.dataEmissao; it.valor = x.valor || it.valor; }
             if (it.chave) {
               var emit = it.chave.slice(6, 20);
               it.numero = String(parseInt(it.chave.slice(25, 34), 10));
               var destC = it.destCnpj || it.cnpjs.filter(function (c) { return c !== emit && empresaDoCnpj(c); })[0] || "";
-              it.empresa = destC ? empresaDoCnpj(destC) : "";
+              it.empresa = it.empresaPdf = destC ? empresaDoCnpj(destC) : "";
               if (empresaDoCnpj(emit)) it.emitNome = empresaDoCnpj(emit);
             }
-            it.situacao = !it.chave ? { cls: "nq-err", txt: "Sem chave de acesso", sub: it.erroLeitura || "Não achei a chave (44 dígitos) no PDF nem no nome do arquivo." }
-              : !it.empresa ? { cls: "nq-aviso", txt: "Destinatário fora do grupo", sub: empresaDoCnpj(it.chave.slice(6, 20)) ? "Parece nota de saída: não entra aqui." : "Confira se é nota de entrada do grupo." }
-              : (qv.pdfs && qv.pdfs[it.chave]) ? { cls: "nq-aviso", txt: "Já tem PDF salvo", sub: "Vai só conferir e ligar ao banco." }
-              : { cls: "", txt: "Pronto para salvar" };
+            it.situacao = null;
             nq.itens.push(it);
           }
           nqProg(1, 1, pdfs.length + " PDF(s) lido(s)" + (Object.keys(xmls).length ? " e " + Object.keys(xmls).length + " XML(s)" : "") + ".");
@@ -26321,33 +26425,70 @@ async function descGravar() {
         } catch (e) { toast(e.message, true); nqProg(0, 1, e.message); }
         nq.lendo = false;
       }
+      function nqLinhas() {
+        // cada nota uma vez: as do livro do Viman (na ordem do livro) + os PDFs que não estão no livro
+        var pdfPorChave = {}, lista = [];
+        nq.itens.forEach(function (it) { nqCruzar(it); if (it.chave) pdfPorChave[it.chave] = it; });
+        if (nq.viman) nq.viman.linhas.forEach(function (l) {
+          if (pdfPorChave[l.chave]) lista.push(pdfPorChave[l.chave]);
+          else lista.push({ soViman: true, vm: l, chave: l.chave, numero: l.numero, empresa: nq.viman.cnpj ? nqEmpBase(nq.viman.cnpj) : "", emitNome: l.nome, dataEmissao: l.data, valor: nqFmt(l.valor), nome: "—" });
+        });
+        nq.itens.forEach(function (it) { if (!it.chave || !nq.viman || !nq.viman.porChave[it.chave]) lista.push(it); });
+        return lista;
+      }
       function nqRender() {
-        var itens = nq.itens;
-        el("nqResultado").classList.toggle("hidden", !itens.length);
+        var itens = nq.itens, lista = nqLinhas();
+        lista.forEach(function (i) {
+          if (i.soViman) {
+            var url = qv.pdfs && qv.pdfs[i.chave];
+            i.situacao = url ? { cls: "nq-ok", txt: "PDF já salvo", url: url } : { cls: "nq-aviso", txt: "Sem PDF", sub: "Está no Viman, mas não veio no arquivo do Qive." };
+          } else i.situacao = nqSituacao(i);
+        });
+        el("nqResultado").classList.toggle("hidden", !lista.length);
         var cont = function (f) { return itens.filter(f).length; };
-        var prontos = cont(function (i) { return i.chave && i.empresa && !i.feito; });
-        el("nqTitLista").textContent = itens.length + " PDF(s) no arquivo";
+        var prontos = cont(function (i) { return i.chave && i.empresa && !i.feito && nqNum(i.valor) > 0; });
+        var semValor = cont(function (i) { return i.chave && i.empresa && !i.feito && !(nqNum(i.valor) > 0); });
+        var soVm = lista.filter(function (i) { return i.soViman; }), soVmSem = soVm.filter(function (i) { return !(qv.pdfs && qv.pdfs[i.chave]); }).length;
+        var soQ = nq.viman ? itens.filter(function (i) { return i.chave && !nq.viman.porChave[i.chave]; }).length : 0;
+        el("nqTitLista").textContent = (itens.length ? itens.length + " PDF(s) no arquivo" : "") + (nq.viman ? (itens.length ? " · " : "") + nq.viman.linhas.length + " nota(s) no Viman" : "");
+        el("nqVer").classList.toggle("hidden", !nq.viman);
+        el("nqVer").querySelectorAll("button").forEach(function (b) { b.classList.toggle("ativo", b.dataset.v === nq.ver); b.classList.toggle("bg-white", b.dataset.v === nq.ver); });
         el("nqSalvar").disabled = nq.salvando || !prontos;
-        el("nqSalvar").textContent = nq.salvando ? "Salvando…" : (prontos ? "Salvar " + prontos + " no Drive e no banco" : "Nada para salvar");
-        el("nqResumo").innerHTML = !itens.length ? "" :
-          '<span class="qv-pill">' + itens.length + ' PDF(s)</span>' +
-          '<span class="qv-pill ok">' + cont(function (i) { return i.feito && i.situacao.cls === "nq-ok"; }) + ' salvo(s)</span>' +
+        el("nqSalvar").textContent = nq.salvando ? "Salvando…" : (prontos ? "Salvar " + prontos + " no Drive e no banco" + (semValor ? " (" + semValor + " sem valor ficam de fora)" : "") : (semValor ? "Digite o valor das notas em vermelho" : "Nada para salvar"));
+        el("nqResumo").innerHTML = !lista.length ? "" :
+          (itens.length ? '<span class="qv-pill">' + itens.length + ' PDF(s)</span>' : "") +
+          (nq.viman ? '<span class="qv-pill">' + nq.viman.linhas.length + ' no Viman</span>' +
+            '<span class="qv-pill ok">' + (nq.viman.linhas.length - soVm.length) + ' nos dois</span>' +
+            (soVmSem ? '<span class="qv-pill falta">' + soVmSem + ' sem PDF (só no Viman)</span>' : "") +
+            (soQ ? '<span class="qv-pill env">' + soQ + ' só no Qive</span>' : "") : "") +
+          (cont(function (i) { return i.feito && i.situacao && i.situacao.cls === "nq-ok"; }) ? '<span class="qv-pill ok">' + cont(function (i) { return i.feito && i.situacao && i.situacao.cls === "nq-ok"; }) + ' salvo(s)</span>' : "") +
           (cont(function (i) { return !i.chave; }) ? '<span class="qv-pill falta">' + cont(function (i) { return !i.chave; }) + ' sem chave</span>' : "") +
           (cont(function (i) { return i.chave && !i.empresa; }) ? '<span class="qv-pill">' + cont(function (i) { return i.chave && !i.empresa; }) + ' fora do grupo / saída</span>' : "") +
-          (cont(function (i) { return i.feito && i.situacao.cls === "nq-err"; }) ? '<span class="qv-pill falta">' + cont(function (i) { return i.feito && i.situacao.cls === "nq-err"; }) + ' com erro</span>' : "");
-        el("nqCorpo").innerHTML = itens.map(function (i) {
+          (cont(function (i) { return i.divergeValor && !i.feito; }) ? '<span class="qv-pill falta">' + cont(function (i) { return i.divergeValor && !i.feito; }) + ' valor diferente do Viman</span>' : "") +
+          (cont(function (i) { return i.feito && i.situacao && i.situacao.cls === "nq-err"; }) ? '<span class="qv-pill falta">' + cont(function (i) { return i.feito && i.situacao && i.situacao.cls === "nq-err"; }) + ' com erro</span>' : "");
+        var ver = nq.viman ? nq.ver : "todas";
+        var vis = lista.filter(function (i) {
+          if (ver === "sempdf") return i.soViman;
+          if (ver === "compdf") return !i.soViman && !!i.vm;
+          if (ver === "soqive") return !i.soViman && !i.vm;
+          return true;
+        });
+        el("nqCorpo").innerHTML = vis.map(function (i) {
           var s = i.situacao || {};
-          return '<tr><td><div class="nq-nome" title="' + nqEsc(i.nome) + '">' + nqEsc(i.nome) + '</div></td>' +
+          var vmTxt = !nq.viman ? "—" : i.soViman ? '<span class="nq-aviso">só no Viman</span>' : i.vm ? '<span class="nq-ok">✓ R$ ' + nqFmt(i.vm.valor) + '</span>' : '<span class="nq-sub" style="display:inline">não está</span>';
+          return '<tr' + (i.soViman ? ' style="opacity:.85"' : '') + '><td><div class="nq-nome" title="' + nqEsc(i.nome) + '">' + nqEsc(i.nome) + '</div></td>' +
             '<td>' + nqEsc(i.empresa || "—") + '</td><td>' + nqEsc(i.numero || "—") + '</td>' +
             '<td>' + nqEsc(i.emitNome || "—") + '</td><td class="nw">' + nqEsc(i.dataEmissao || "—") + '</td>' +
-            '<td class="text-right nw">' + (i.valor ? "R$ " + nqEsc(i.valor) : "—") + '</td>' +
+            '<td class="text-right nw">' + (nqNum(i.valor) > 0 ? "R$ " + nqEsc(i.valor)
+              : (!i.soViman && i.chave && i.empresa && !i.feito ? '<input class="nq-valor" data-i="' + nq.itens.indexOf(i) + '" placeholder="0,00" inputmode="decimal" style="width:110px;padding:4px 8px;border:1px solid #f87171;border-radius:6px;text-align:right">' : "—")) + '</td>' +
+            '<td class="nw">' + vmTxt + '</td>' +
             '<td><span class="' + (s.cls || "") + '">' + nqEsc(s.txt || "") + '</span>' + (s.url ? ' <a class="qv-pdf" href="' + nqEsc(s.url) + '" target="_blank" rel="noopener">PDF ↗</a>' : "") +
             (s.sub ? '<span class="nq-sub">' + nqEsc(s.sub) + '</span>' : "") + '</td></tr>';
-        }).join("");
+        }).join("") || '<tr><td colspan="8" class="text-center text-slate-500 py-6">Nenhuma nota neste filtro.</td></tr>';
       }
       async function nqSalvar() {
         if (nq.salvando) return;
-        var fila = nq.itens.filter(function (i) { return i.chave && i.empresa && !i.feito; });
+        var fila = nq.itens.filter(function (i) { return i.chave && i.empresa && !i.feito && nqNum(i.valor) > 0; });
         if (!fila.length) return;
         nq.salvando = true; nqRender();
         var lotes = [], TAM = 4;
@@ -26355,7 +26496,7 @@ async function descGravar() {
         var feitos = 0, ok = 0, criadas = 0, ligadas = 0, erros = 0;
         async function mandar(lote) {
           var corpo = lote.map(function (it) {
-            return { nome: it.nome, chave: it.chave, cnpjs: it.cnpjs, destCnpj: it.destCnpj || "", emitNome: it.emitNome || "", dataEmissao: it.dataEmissao || "", valor: it.valor || "", base64: nqB64(it.bytes) };
+            return { nome: it.nome, chave: it.chave, cnpjs: it.cnpjs, destCnpj: it.destCnpj || "", emitNome: it.emitNome || "", parceiroNome: it.parceiroNome || "", dataEmissao: it.dataEmissao || "", valor: it.valor || "", base64: nqB64(it.bytes) };
           });
           var j;
           try {
@@ -26388,8 +26529,23 @@ async function descGravar() {
         try { if (typeof renderQive === "function" && qv.linhas && qv.linhas.length) renderQive(); } catch (e) {}
       }
       function nqAbrir() {
+        if (!nq.statusOk) { nq.statusOk = true; api({ action: "gestao_qive_status" }, 90).then(function (j) { qv.pdfs = Object.assign(qv.pdfs || {}, j.pdfs || {}); nqRender(); }).catch(function () {}); }
         if (el("nqDrop").dataset.ok) return;
         el("nqDrop").dataset.ok = "1";
+        var inpV = el("nqInputVm"), dropV = el("nqDropVm");
+        var lerV = function (f) { if (!f) return; nqLerViman(f).catch(function (e) { toast(e.message, true); }); };
+        dropV.addEventListener("click", function () { inpV.click(); });
+        dropV.addEventListener("keydown", function (e) { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); inpV.click(); } });
+        inpV.addEventListener("change", function () { lerV(inpV.files[0]); inpV.value = ""; });
+        dropV.addEventListener("dragover", function (e) { e.preventDefault(); dropV.classList.add("arrastando"); });
+        dropV.addEventListener("dragleave", function () { dropV.classList.remove("arrastando"); });
+        dropV.addEventListener("drop", function (e) { e.preventDefault(); dropV.classList.remove("arrastando"); lerV(e.dataTransfer.files[0]); });
+        el("nqEmpVm").addEventListener("change", function () {
+          if (!nq.viman) return; nq.viman.cnpj = el("nqEmpVm").value; nq.viman.auto = false;
+          el("nqEmpVmInfo").textContent = nq.viman.cnpj ? "" : "escolha a empresa";
+          nq.itens.forEach(function (it) { if (!it.feito) { it.destCnpj = ""; it.parceiroNome = ""; it.empresa = it.empresaPdf || ""; } }); nqRender();
+        });
+        el("nqVer").addEventListener("click", function (e) { var b = e.target.closest("button[data-v]"); if (!b) return; nq.ver = b.dataset.v; nqRender(); });
         var inp = el("nqInput"), drop = el("nqDrop");
         drop.addEventListener("click", function () { inp.click(); });
         drop.addEventListener("keydown", function (e) { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); inp.click(); } });
@@ -26398,7 +26554,19 @@ async function descGravar() {
         drop.addEventListener("dragleave", function () { drop.classList.remove("arrastando"); });
         drop.addEventListener("drop", function (e) { e.preventDefault(); drop.classList.remove("arrastando"); nqLerArquivos(e.dataTransfer.files); });
         el("nqSalvar").addEventListener("click", nqSalvar);
-        el("nqLimpar").addEventListener("click", function () { if (nq.salvando) return; nq.itens = []; el("nqArq").textContent = "Clique ou arraste o arquivo aqui"; el("nqProg").classList.add("hidden"); nqRender(); });
+        // valor digitado à mão (quando o DANFe não deixou ler)
+        el("nqCorpo").addEventListener("change", function (e) {
+          var inp = e.target.closest && e.target.closest(".nq-valor"); if (!inp) return;
+          var it = nq.itens[+inp.dataset.i]; if (!it) return;
+          var v = String(inp.value || "").trim().replace(/[^\d.,]/g, "");
+          if (/^\d+$/.test(v)) v += ",00"; else if (/^\d+\.\d{2}$/.test(v)) v = v.replace(".", ",");
+          var n = nqNum(v) || nqNum(Number(v.replace(/\./g, "").replace(",", ".")).toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 }));
+          if (!(n > 0)) { toast("Valor inválido. Use o formato 1.234,56.", true); return; }
+          it.valor = n.toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+          it.situacao = { cls: "", txt: "Pronto para salvar", sub: "Valor digitado." };
+          nqRender();
+        });
+        el("nqLimpar").addEventListener("click", function () { if (nq.salvando) return; nq.itens = []; nq.viman = null; nq.ver = "todas"; el("nqArq").textContent = "Clique ou arraste o arquivo aqui"; el("nqArqVm").textContent = "Clique ou arraste o arquivo aqui"; el("nqEmpVmWrap").classList.add("hidden"); el("nqProg").classList.add("hidden"); nqRender(); });
       }
 
       async function baixarPdfsQive() {
