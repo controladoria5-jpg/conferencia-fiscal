@@ -7316,6 +7316,10 @@ html.tf-escuro .gst-chip{ background:#1a2a55 !important; color:#c9d6f5 !importan
     .ae-resumo div{ flex:1; min-width:120px; border-radius:10px; padding:10px 14px; border:1px solid var(--bs-border-color,#e2e8f0); }
     .ae-resumo b{ display:block; font-size:22px; }
     body.is-leitura .ae-editar{ display:none !important; }
+    .ae-item{ border-left-width:6px; }
+    .ae-area{ font-size:11px; font-weight:800; border-radius:20px; padding:2px 9px; color:#fff; white-space:nowrap; }
+    .ae-chip-area{ cursor:pointer; border-left:5px solid transparent; }
+    .ae-chip-area.on{ outline:2px solid currentColor; }
     .ae-item{ background:rgba(255,255,255,.03); } .ae-resumo div{ background:rgba(255,255,255,.03); }
     body.is-gestor .btn-gestor{ display:inline-block !important; }
 
@@ -7538,6 +7542,7 @@ html.tf-escuro .gst-chip{ background:#1a2a55 !important; color:#c9d6f5 !importan
           <option value="Concluída">Concluídas</option><option value="todas">Todas</option>
         </select>
         <select id="ae-f-resp" class="form-select" onchange="aeRender()"><option value="">Todos os responsáveis</option></select>
+        <select id="ae-f-area" class="form-select" onchange="aeRender()"><option value="">Todas as áreas</option><option>Fiscal</option><option>Contábil</option><option>Auditoria</option><option>Controladoria</option></select>
         <input id="ae-f-busca" class="form-control" placeholder="🔍 Buscar..." oninput="aeRender()">
         <button class="btn btn-outline-secondary" onclick="carregarAtividadesEmail()" title="Atualizar">↻</button>
       </div>
@@ -7863,8 +7868,9 @@ html.tf-escuro .gst-chip{ background:#1a2a55 !important; color:#c9d6f5 !importan
           <input type="hidden" id="ae-m-id">
           <div class="mb-3"><label class="form-label fw-bold">Assunto</label><input type="text" class="form-control" id="ae-m-assunto" maxlength="200"></div>
           <div class="row g-3 mb-3">
-            <div class="col-md-6"><label class="form-label fw-bold">Responsável</label><select class="form-select" id="ae-m-resp"></select></div>
-            <div class="col-md-6"><label class="form-label fw-bold">Prazo</label><input type="date" class="form-control" id="ae-m-prazo"></div>
+            <div class="col-md-4"><label class="form-label fw-bold">Responsável</label><select class="form-select" id="ae-m-resp"></select></div>
+            <div class="col-md-4"><label class="form-label fw-bold">Área</label><select class="form-select" id="ae-m-area"><option>Fiscal</option><option>Contábil</option><option>Auditoria</option><option>Controladoria</option></select></div>
+            <div class="col-md-4"><label class="form-label fw-bold">Prazo</label><input type="date" class="form-control" id="ae-m-prazo"></div>
           </div>
           <div class="mb-3"><label class="form-label fw-bold">Contexto</label><textarea class="form-control" id="ae-m-contexto" rows="6"></textarea></div>
           <div class="mb-1" id="ae-m-obs-wrap"><label class="form-label fw-bold text-muted">Observações</label><textarea class="form-control" id="ae-m-obs" rows="2"></textarea></div>
@@ -9236,6 +9242,9 @@ html.tf-escuro .gst-chip{ background:#1a2a55 !important; color:#c9d6f5 !importan
     // ABA ATIVIDADES (avulsas / criadas a partir de e-mails pela extensão do Chrome)
     // ==========================================
     var aeDados = { atividades: [], responsaveis: [], eu: {} };
+    var AE_COR = { 'Fiscal': '#16a34a', 'Contábil': '#2563eb', 'Auditoria': '#9333ea', 'Controladoria': '#d97706' };
+    function aeCor(a) { return AE_COR[a] || AE_COR.Controladoria; }
+    function aeFiltrarArea(a) { var s = document.getElementById('ae-f-area'); s.value = s.value === a ? '' : a; aeRender(); }
     function aeEsc(s) { return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#039;'); }
     function aeData(br) { var m = /^(\d{2})\/(\d{2})\/(\d{4})/.exec(br || ''); return m ? new Date(+m[3], +m[2] - 1, +m[1]) : null; }
     function aeIso(br) { var m = /^(\d{2})\/(\d{2})\/(\d{4})/.exec(br || ''); return m ? m[3] + '-' + m[2] + '-' + m[1] : ''; }
@@ -9274,11 +9283,16 @@ html.tf-escuro .gst-chip{ background:#1a2a55 !important; color:#c9d6f5 !importan
         '<div><small>Em aberto</small><b>' + abertas.length + '</b></div>' +
         '<div><small>Vencidas</small><b class="text-danger">' + cont.vencida + '</b></div>' +
         '<div><small>Vencem hoje</small><b class="text-warning">' + cont.hoje + '</b></div>' +
-        '<div><small>Concluídas</small><b class="text-success">' + (todas.length - abertas.length) + '</b></div>';
+        '<div><small>Concluídas</small><b class="text-success">' + (todas.length - abertas.length) + '</b></div>' +
+        ['Fiscal', 'Contábil', 'Auditoria', 'Controladoria'].map(function (ar) {
+          var n = abertas.filter(function (a) { return (a.area || 'Controladoria') === ar; }).length;
+          return '<div class="ae-chip-area' + (document.getElementById('ae-f-area').value === ar ? ' on' : '') + '" style="border-left-color:' + aeCor(ar) + ';color:' + aeCor(ar) + '" onclick="aeFiltrarArea(\'' + ar + '\')" title="Filtrar ' + ar + '"><small>' + ar + '</small><b>' + n + '</b></div>';
+        }).join('');
       var lista = aeListaAtual = todas.filter(function (a) {
         if (fs === 'abertas' && a.status === 'Concluída') return false;
         if (fs !== 'abertas' && fs !== 'todas' && a.status !== fs) return false;
         if (fr && a.responsavel !== fr) return false;
+        var far = document.getElementById('ae-f-area').value; if (far && (a.area || 'Controladoria') !== far) return false;
         if (fb && (a.assunto + ' ' + a.contexto + ' ' + a.emailDe + ' ' + a.responsavel + ' ' + a.id).toLowerCase().indexOf(fb) < 0) return false;
         return true;
       });
@@ -9291,9 +9305,10 @@ html.tf-escuro .gst-chip{ background:#1a2a55 !important; color:#c9d6f5 !importan
       document.getElementById('ae-lista').innerHTML = lista.length ? lista.map(function (a) {
         var s = aeSituacao(a), id = aeEsc(a.id);
         var btn = function (st, txt, cls) { return '<button class="btn btn-sm ' + (a.status === st ? 'btn-' + cls : 'btn-outline-' + cls) + '" onclick="aeStatus(\'' + id + '\', \'' + st + '\', this)">' + txt + '</button>'; };
-        return '<div class="ae-item ae-' + s.cls + '">' +
+        var cor = aeCor(a.area);
+        return '<div class="ae-item ae-' + s.cls + '" style="border-left-color:' + cor + ';background:' + cor + '0f">' +
           '<div class="d-flex flex-wrap justify-content-between gap-2 align-items-start">' +
-            '<div style="flex:1;min-width:240px"><h6>' + aeEsc(a.assunto) + ' <span class="ae-tag ' + s.cls + '">' + aeEsc(s.txt) + '</span></h6>' +
+            '<div style="flex:1;min-width:240px"><h6><span class="ae-area" style="background:' + cor + '">' + aeEsc(a.area || 'Controladoria') + '</span> ' + aeEsc(a.assunto) + ' <span class="ae-tag ' + s.cls + '">' + aeEsc(s.txt) + '</span></h6>' +
             '<div class="ae-meta">' + id + ' · Responsável: <b>' + aeEsc(a.responsavel) + '</b> · Prazo: <b>' + aeEsc(a.prazo || 'sem prazo') + '</b> · Status: <b>' + aeEsc(a.status) + '</b>' +
             '<br>Lançada por ' + aeEsc(a.criadoPor) + ' em ' + aeEsc(a.criadoEm) +
             (a.emailDe ? ' · ✉️ E-mail de ' + aeEsc(a.emailDe) + (a.emailLink ? ' · <a href="' + aeEsc(a.emailLink) + '" target="_blank" rel="noopener">abrir no Gmail ↗</a>' : '') : '') +
@@ -9322,6 +9337,7 @@ html.tf-escuro .gst-chip{ background:#1a2a55 !important; color:#c9d6f5 !importan
       document.getElementById('ae-m-contexto').value = a ? a.contexto : '';
       document.getElementById('ae-m-prazo').value = a ? aeIso(a.prazo) : '';
       document.getElementById('ae-m-obs').value = a ? a.obs : '';
+      document.getElementById('ae-m-area').value = (a && a.area) || 'Controladoria';
       document.getElementById('ae-m-obs-wrap').style.display = a ? '' : 'none';
       var sel = document.getElementById('ae-m-resp');
       sel.innerHTML = aeDados.responsaveis.map(function (r) { return '<option>' + aeEsc(r.nome) + '</option>'; }).join('');
@@ -9333,7 +9349,7 @@ html.tf-escuro .gst-chip{ background:#1a2a55 !important; color:#c9d6f5 !importan
     function aeSalvar() {
       var id = document.getElementById('ae-m-id').value;
       var d = { assunto: document.getElementById('ae-m-assunto').value.trim(), responsavel: document.getElementById('ae-m-resp').value,
-        prazo: document.getElementById('ae-m-prazo').value, contexto: document.getElementById('ae-m-contexto').value };
+        prazo: document.getElementById('ae-m-prazo').value, contexto: document.getElementById('ae-m-contexto').value, area: document.getElementById('ae-m-area').value };
       if (!d.assunto) return alert('Preencha o assunto.');
       if (!d.responsavel) return alert('Escolha o responsável.');
       var b = document.getElementById('ae-m-salvar'); b.disabled = true;
