@@ -3447,9 +3447,11 @@
     .tf-halo{
       position:absolute; left:50%; top:44%; width:min(74vw,760px); height:min(19vw,200px); transform:translate(-50%,-50%) scale(.2);
       background:radial-gradient(ellipse at center, rgba(240,245,255,.9) 0%, rgba(231,237,249,.75) 40%, rgba(134,157,207,.25) 62%, rgba(0,0,0,0) 74%);
-      filter:blur(6px); opacity:0;
+      opacity:0;
     }
-    #introSurgilog .intro-logo{ position:relative; width:min(62vw,620px); height:auto; opacity:0; transform:translateZ(-2200px) rotateX(18deg); filter:blur(18px); will-change:transform,opacity,filter; }
+    #introSurgilog .intro-logo{ position:relative; width:min(62vw,620px); height:auto; opacity:0; transform:translateZ(-2200px) rotateX(18deg); will-change:transform,opacity;
+      /* brilho fixo (não animado): filtro animado redesenha o logo a cada quadro e engasga */
+      filter:drop-shadow(0 0 1.5px rgba(255,255,255,.95)) drop-shadow(0 0 10px rgba(255,255,255,.75)); }
     #introSurgilog .intro-logo-wrap{ position:relative; transform-style:preserve-3d; }
     #introSurgilog .intro-brilho{
       position:absolute; inset:0; pointer-events:none; opacity:0;
@@ -3459,7 +3461,7 @@
       -webkit-mask-size:contain; mask-size:contain; -webkit-mask-repeat:no-repeat; mask-repeat:no-repeat; -webkit-mask-position:center; mask-position:center;
     }
     #introSurgilog .intro-sub{ margin-top:clamp(14px,2.4vw,28px); display:flex; font-weight:300; font-size:clamp(14px,2.1vw,26px); letter-spacing:.62em; padding-left:.62em; color:#f3f6fc; font-weight:300; text-shadow:0 0 16px rgba(111,151,238,.35); }
-    #introSurgilog .intro-sub span{ display:inline-block; opacity:0; transform:translateZ(-900px) translateY(10px); filter:blur(8px); }
+    #introSurgilog .intro-sub span{ display:inline-block; opacity:0; transform:translateZ(-900px) translateY(10px); }
     #introSurgilog .intro-sub span.destaque{ font-weight:600; color:#4cc9ff; text-shadow:0 0 18px rgba(60,196,255,.45); }
     .tf-linha{ height:2px; width:min(46vw,460px); background:linear-gradient(90deg, rgba(51,109,235,0), #336deb 25%, #3dc5ff 50%, #336deb 75%, rgba(51,109,235,0)); box-shadow:0 0 14px rgba(61,197,255,.6); }
     #introSurgilog .tf-linha{ margin-top:clamp(10px,1.6vw,18px); transform:scaleX(0); }
@@ -3481,13 +3483,13 @@
     #introSurgilog.ativo .tf-linha{ animation:tfLinha 1s 2.7s cubic-bezier(.6,0,.2,1) forwards; }
     #introSurgilog.ativo .intro-clique{ animation:tfAparece 1s 3.3s ease forwards; }
     @keyframes tfHalo{ to{ transform:translate(-50%,-50%) scale(1); opacity:1; } }
-    @keyframes tfLogo{ 0%{ opacity:0; transform:translateZ(-2200px) rotateX(18deg); filter:blur(18px);} 55%{ opacity:1; filter:blur(0);} 100%{ opacity:1; transform:translateZ(0) rotateX(0); filter:blur(0) drop-shadow(0 0 1.5px rgba(255,255,255,.95)) drop-shadow(0 0 10px rgba(255,255,255,.75)) drop-shadow(0 10px 24px rgba(0,0,0,.25)); } }
+    @keyframes tfLogo{ 0%{ opacity:0; transform:translateZ(-2200px) rotateX(18deg);} 55%{ opacity:1;} 100%{ opacity:1; transform:translateZ(0) rotateX(0); } }
     @keyframes tfBrilho{ 0%{ opacity:1; background-position:120% 0;} 100%{ opacity:1; background-position:-20% 0;} }
-    @keyframes tfLetra{ to{ opacity:1; transform:translateZ(0) translateY(0); filter:blur(0); } }
+    @keyframes tfLetra{ to{ opacity:1; transform:translateZ(0) translateY(0); } }
     @keyframes tfLinha{ to{ transform:scaleX(1); } }
     @keyframes tfAparece{ to{ opacity:1; } }
     @keyframes tfRespira{ 0%,100%{ opacity:1;} 50%{ opacity:.55;} }
-    #introSurgilog.saindo .intro-logo-wrap{ transition:transform .9s cubic-bezier(.6,0,.9,.4), filter .9s; transform:translateZ(700px); filter:blur(6px); }
+    #introSurgilog.saindo .intro-logo-wrap{ transition:transform .9s cubic-bezier(.6,0,.9,.4), opacity .9s; transform:translateZ(700px); opacity:0; will-change:transform,opacity; }
     #introSurgilog.saindo .intro-sub, #introSurgilog.saindo .tf-linha, #introSurgilog.saindo .intro-clique{ transition:opacity .35s; opacity:0 !important; }
 
     /* ---------- painel "vidro" no estilo tela de status (usado no login e na escolha de setor) ---------- */
@@ -3523,7 +3525,7 @@
     html.tema-futuro #telaLoginOtp > div::after{
       content:""; position:absolute; bottom:-6px; right:-6px; width:18px; height:18px; border:solid #3dc5ff; border-width:0 2px 2px 0; border-radius:0 0 6px 0;
     }
-    @keyframes tfEntraLogin{ from{ opacity:0; transform:translateY(24px) scale(.96); filter:blur(6px);} to{ opacity:1; transform:none; filter:none; } }
+    @keyframes tfEntraLogin{ from{ opacity:0; transform:translateY(24px) scale(.96);} to{ opacity:1; transform:none; } }
     html.tema-futuro #telaLoginOtp h2{ font-family:"Sora",sans-serif; letter-spacing:.02em; }
     .tf-login-rotulo{ display:block; text-align:center; font-family:"Sora",sans-serif; font-size:10.5px; letter-spacing:.42em; padding-left:.42em; color:#1245b2; margin-top:2px; }
 
@@ -3561,7 +3563,7 @@
     .tf-cartoes{ display:flex; gap:clamp(16px,2.6vw,36px); align-items:stretch; justify-content:center; flex-wrap:wrap; perspective:1200px; }
     .tf-cartao{
       width:min(86vw,270px); padding:26px 22px 20px; text-align:left; cursor:pointer; color:#152a56; outline:none;
-      opacity:0; transform:translateZ(-600px) rotateY(var(--giro,0deg)); transition:transform .28s cubic-bezier(.2,.8,.2,1), box-shadow .28s, filter .28s;
+      opacity:0; transform:translateZ(-600px) rotateY(var(--giro,0deg)); transition:transform .28s cubic-bezier(.2,.8,.2,1), box-shadow .28s;
     }
     #hubSetores.tf-aberto .tf-cartao{ animation:tfCartaoEntra .9s cubic-bezier(.15,.85,.25,1) forwards; }
     @keyframes tfCartaoEntra{ to{ opacity:1; transform:translateZ(0) rotateY(0); } }
@@ -3828,23 +3830,22 @@
     };
     (function () {
       // ====================== FUNDO ANIMADO (sempre ligado) ======================
-      var reduzido = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-      var cv = document.getElementById("canvasFundoFuturo");
+      // O desenho do fundo fica em motorFundo(). Ele roda numa thread separada (Web Worker + OffscreenCanvas):
+      // assim o fundo não disputa o processador com os cliques, a rolagem e as telas do site, e roda liso
+      // o tempo todo. Navegador sem suporte: roda na página mesmo, limitado a ~30 quadros por segundo.
+      function motorFundo(cv, env) {
+      var reduzido = !!env.reduzido;
       var ctx = cv.getContext("2d");
       var W = 0, H = 0, DPR = 1, t0 = performance.now(), ultimoQuadro = 0;
-      var F = window.FundoFuturo = { modo: "intro", saidaEm: 0, interacao: 0 };
-      ["scroll", "wheel", "pointerdown", "pointermove", "keydown", "touchmove"].forEach(function (ev) {
-        window.addEventListener(ev, function (e) { if (ev === "pointermove" && !e.buttons) return; F.interacao = performance.now(); }, { passive: true, capture: true });
-      });
+      var F = { modo: "intro", saidaEm: 0 };
+      var E = { hub: false, login: false, oculto: false };
       function medir() {
-        DPR = Math.min(window.devicePixelRatio || 1, F.modo === "intro" ? 2 : 1.25);
-        W = window.innerWidth; H = window.innerHeight;
+        DPR = Math.min(env.dpr || 1, F.modo === "intro" ? 1.5 : 1.25);
+        W = env.W; H = env.H;
         cv.width = Math.round(W * DPR); cv.height = Math.round(H * DPR);
         ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
       }
       medir();
-      window.addEventListener("resize", medir);
-      F.setModo = function (m) { F.modo = m; medir(); };
 
       var VERDE = "47,107,255", VERDE_CLARO = "120,175,255", LARANJA = "63,208,255";   // tema azul: azul elétrico, azul claro e ciano
       var parts = [];
@@ -3925,8 +3926,7 @@
         var w = W, h = H;
         var u = Math.max(18, Math.min(46, Math.min(w, h) / 21));
         var g = { u: u, a: u, b: u * 0.5, ox: w * (w < 900 ? 0.5 : 0.43), oy: h * 0.24 };
-        var off = document.createElement("canvas");
-        off.width = Math.round(w * DPR); off.height = Math.round(h * DPR);
+        var off = env.novoCanvas(Math.round(w * DPR), Math.round(h * DPR));
         var c = off.getContext("2d"); c.setTransform(DPR, 0, 0, DPR, 0, 0);
         // plataforma
         caixa(c, g, -0.6, -0.6, 13.2, 12.6, 0.45, { z0: -0.45, corTopo: "#0a1430", corEsq: "#070d22", corDir: "#050a1a", brilho: 16, corBorda: "rgba(70,140,255,.75)" });
@@ -4167,17 +4167,12 @@
       }
 
       function quadro(agora) {
-        requestAnimationFrame(quadro);
-        if (document.hidden) return;
+        env.raf(quadro);
+        if (E.oculto) return;
         var calmo = F.modo !== "intro";
-        var emTransicao = F.saidaEm && agora - F.saidaEm < 1400;
-        // fundo animado sem atrapalhar: 30 q/s na escolha de setor, 20 q/s trabalhando,
-        // e PARADO enquanto a pessoa rola, clica ou digita (a tela responde na hora)
-        var hubAberto = document.documentElement.classList.contains("tf-hub-aberto");
-        var loginAberto = document.documentElement.classList.contains("tf-login-aberto");
-        var intervalo = hubAberto || loginAberto ? 33 : 50;
-        if (calmo && !emTransicao && !hubAberto && !loginAberto && agora - (F.interacao || 0) < 700) return;
-        if (calmo && !emTransicao && agora - ultimoQuadro < intervalo) return;
+        // numa thread só dela (Worker) o fundo roda liso o tempo todo, sem pausar no clique nem na rolagem;
+        // sem Worker (navegador antigo) fica em ~30 q/s para não pesar a página
+        if (env.limiteMs && agora - ultimoQuadro < env.limiteMs) return;
         ultimoQuadro = agora;
         var t = (agora - t0) / 1000;
         var cx = W / 2, cy = H * 0.44, f = Math.min(W, H) * 0.9;
@@ -4270,7 +4265,59 @@
           }
         }
       }
-      requestAnimationFrame(quadro);
+      env.raf(quadro);
+      return {
+        msg: function (m) {
+          if (m.t === "tamanho") { env.W = m.W; env.H = m.H; env.dpr = m.dpr; medir(); }
+          else if (m.t === "modo") { F.modo = m.modo; medir(); }
+          else if (m.t === "saida") { F.saidaEm = performance.now(); }
+          else if (m.t === "estado") { E.hub = !!m.hub; E.login = !!m.login; E.oculto = !!m.oculto; }
+        }
+      };
+      }
+
+      var cvFundo = document.getElementById("canvasFundoFuturo");
+      var motor = null, worker = null;
+      function enviar(m) {
+        try { if (worker) worker.postMessage(m); else if (motor) motor.msg(m); } catch (e) {}
+      }
+      function tamanhoTela() { return { t: "tamanho", W: window.innerWidth, H: window.innerHeight, dpr: window.devicePixelRatio || 1 }; }
+      var reduzidoPag = !!(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
+      try {
+        if (cvFundo.transferControlToOffscreen && window.Worker && window.OffscreenCanvas) {
+          var codigo = "var motorFundo = " + motorFundo.toString() + ";\n" +
+            "var M = null;\n" +
+            "var raf = self.requestAnimationFrame ? function (f) { return self.requestAnimationFrame(f); } : function (f) { return setTimeout(function () { f(performance.now()); }, 16); };\n" +
+            "self.onmessage = function (e) { var m = e.data;\n" +
+            "  if (m.t === 'init') { M = motorFundo(m.canvas, { W: m.W, H: m.H, dpr: m.dpr, reduzido: m.reduzido, raf: raf, limiteMs: 0,\n" +
+            "    novoCanvas: function (w, h) { return new OffscreenCanvas(Math.max(1, w), Math.max(1, h)); } }); }\n" +
+            "  else if (M) M.msg(m); };";
+          var url = URL.createObjectURL(new Blob([codigo], { type: "text/javascript" }));
+          var w = new Worker(url);
+          var off = cvFundo.transferControlToOffscreen();
+          var t = tamanhoTela();
+          w.postMessage({ t: "init", canvas: off, W: t.W, H: t.H, dpr: t.dpr, reduzido: reduzidoPag }, [off]);
+          worker = w;
+        }
+      } catch (eW) { worker = null; }
+      if (!worker) {
+        var t2 = tamanhoTela();
+        motor = motorFundo(cvFundo, { W: t2.W, H: t2.H, dpr: t2.dpr, reduzido: reduzidoPag, limiteMs: 33,
+          raf: function (f) { return requestAnimationFrame(f); },
+          novoCanvas: function (w, h) { var c = document.createElement("canvas"); c.width = w; c.height = h; return c; } });
+      }
+      var tRes = 0;
+      window.addEventListener("resize", function () { clearTimeout(tRes); tRes = setTimeout(function () { enviar(tamanhoTela()); }, 120); });
+      function enviarEstado() {
+        var cl = document.documentElement.classList;
+        enviar({ t: "estado", hub: cl.contains("tf-hub-aberto"), login: cl.contains("tf-login-aberto"), oculto: document.hidden });
+      }
+      document.addEventListener("visibilitychange", enviarEstado);
+      try { new MutationObserver(enviarEstado).observe(document.documentElement, { attributes: true, attributeFilter: ["class"] }); } catch (eMo) {}
+      // o resto do site continua usando window.FundoFuturo como antes (F.saidaEm = ..., F.setModo(...))
+      var F = window.FundoFuturo = { modo: "intro", interacao: 0 };
+      Object.defineProperty(F, "saidaEm", { get: function () { return 0; }, set: function (v) { if (v) enviar({ t: "saida" }); } });
+      F.setModo = function (m) { F.modo = m; enviar({ t: "modo", modo: m }); };
 
       // ====================== ABERTURA ======================
       var intro = document.getElementById("introSurgilog");
@@ -4304,8 +4351,11 @@
         setTimeout(function () {
           F.setModo("calmo");
           if (intro.parentNode) intro.parentNode.removeChild(intro);
-          if (logado()) abrirHub();
-          else { var em = document.getElementById("inputEmailCorporativo"); if (em) try { em.focus(); } catch (e) {} }
+          // monta a escolha de setor no quadro seguinte (não junta tudo numa tarefa só)
+          requestAnimationFrame(function () { setTimeout(function () {
+            if (logado()) abrirHub();
+            else { var em = document.getElementById("inputEmailCorporativo"); if (em) try { em.focus(); } catch (e) {} }
+          }, 0); });
         }, 950);
       }
       intro.addEventListener("click", sairIntro);
@@ -5112,6 +5162,9 @@ html.tf-escuro .gst-chip{ background:#1a2a55 !important; color:#c9d6f5 !importan
     // Logo da SurgiLog no tema azul (animada: reflexo passando, pin flutuando com onda, brilho respirando)
     (function () {
       var SVG = "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"600\" height=\"170\" viewBox=\"0 0 600 170\"> <defs> <linearGradient id=\"gS\" x1=\"0\" y1=\"0\" x2=\"0\" y2=\"1\"><stop offset=\"0\" stop-color=\"#ffffff\"/><stop offset=\"1\" stop-color=\"#a9c8ff\"/></linearGradient> <linearGradient id=\"gL\" x1=\"0\" y1=\"0\" x2=\"1\" y2=\"1\"><stop offset=\"0\" stop-color=\"#5fe3ff\"/><stop offset=\"1\" stop-color=\"#2f6bff\"/></linearGradient> <linearGradient id=\"gP\" x1=\"0\" y1=\"0\" x2=\"0\" y2=\"1\"><stop offset=\"0\" stop-color=\"#7fe8ff\"/><stop offset=\"1\" stop-color=\"#2f6bff\"/></linearGradient> <linearGradient id=\"gB\" x1=\"0\" y1=\"0\" x2=\"1\" y2=\"0\"><stop offset=\"0\" stop-color=\"#fff\" stop-opacity=\"0\"/><stop offset=\".5\" stop-color=\"#fff\" stop-opacity=\".85\"/><stop offset=\"1\" stop-color=\"#fff\" stop-opacity=\"0\"/></linearGradient> <filter id=\"fG\" x=\"-20%\" y=\"-40%\" width=\"140%\" height=\"180%\"><feGaussianBlur stdDeviation=\"7\"/></filter> <clipPath id=\"cT\"><text x=\"14\" y=\"138\" font-family=\"Segoe UI, Arial, Helvetica, sans-serif\" font-weight=\"900\" font-style=\"italic\" font-size=\"122\"><tspan textLength=\"302\" lengthAdjust=\"spacingAndGlyphs\">Surgı</tspan><tspan x=\"324\" textLength=\"232\" lengthAdjust=\"spacingAndGlyphs\">Log</tspan></text></clipPath> </defs> <style> .brilho{ animation: br 3.6s 1.2s ease-in-out infinite; } @keyframes br{ 0%{ transform: translateX(-260px); } 55%,100%{ transform: translateX(760px); } } .pin{ transform-box: fill-box; transform-origin: 50% 100%; animation: pin 2.4s ease-in-out infinite; } @keyframes pin{ 0%,100%{ transform: translateY(0); } 50%{ transform: translateY(-6px); } } .onda{ transform-box: fill-box; transform-origin: center; animation: onda 2.4s ease-out infinite; } @keyframes onda{ 0%{ transform: scale(.4); opacity: .9; } 100%{ transform: scale(2.4); opacity: 0; } } .halo{ animation: halo 3s ease-in-out infinite; } @keyframes halo{ 0%,100%{ opacity: .45; } 50%{ opacity: .9; } } .cruz{ animation: cruz 2.4s ease-in-out infinite; } @keyframes cruz{ 0%,100%{ opacity: 1; } 50%{ opacity: .55; } } </style> <g transform=\"skewX(-6) translate(14 0)\"> <text class=\"halo\" x=\"14\" y=\"138\" font-family=\"Segoe UI, Arial, Helvetica, sans-serif\" font-weight=\"900\" font-style=\"italic\" font-size=\"122\" fill=\"#2f6bff\" filter=\"url(#fG)\"><tspan textLength=\"302\" lengthAdjust=\"spacingAndGlyphs\">Surgı</tspan><tspan x=\"324\" textLength=\"232\" lengthAdjust=\"spacingAndGlyphs\">Log</tspan></text> <text x=\"14\" y=\"138\" font-family=\"Segoe UI, Arial, Helvetica, sans-serif\" font-weight=\"900\" font-style=\"italic\" font-size=\"122\"><tspan fill=\"url(#gS)\" textLength=\"302\" lengthAdjust=\"spacingAndGlyphs\">Surgı</tspan><tspan x=\"324\" fill=\"url(#gL)\" textLength=\"232\" lengthAdjust=\"spacingAndGlyphs\">Log</tspan></text> <g clip-path=\"url(#cT)\"><rect class=\"brilho\" x=\"0\" y=\"0\" width=\"90\" height=\"170\" fill=\"url(#gB)\" transform=\"skewX(-20)\"/></g> <circle class=\"onda\" cx=\"300\" cy=\"62\" r=\"14\" fill=\"none\" stroke=\"#5fe3ff\" stroke-width=\"3\"/> <g class=\"pin\"> <path d=\"M300 66 C288 52 281 44 281 33 A19 19 0 1 1 319 33 C319 44 312 52 300 66 Z\" fill=\"url(#gP)\" stroke=\"#bff3ff\" stroke-width=\"1.5\"/> <g class=\"cruz\" fill=\"#ffffff\"><rect x=\"296\" y=\"22\" width=\"8\" height=\"22\" rx=\"1.5\"/><rect x=\"289\" y=\"29\" width=\"22\" height=\"8\" rx=\"1.5\"/></g> </g> <circle cx=\"568\" cy=\"40\" r=\"9\" fill=\"none\" stroke=\"#8fd3ff\" stroke-width=\"2\"/> <text x=\"568\" y=\"45\" text-anchor=\"middle\" font-family=\"Arial, sans-serif\" font-weight=\"700\" font-size=\"12\" fill=\"#8fd3ff\">R</text> </g> </svg>";
+      // [DESEMPENHO] o logo tinha 5 animações infinitas dentro do SVG: o navegador redesenhava o logo (com o brilho em volta)
+      // a cada quadro no cabeçalho, na barra lateral e na escolha de setor. Agora ele é estático (mesmo visual, parado).
+      SVG = SVG.replace(/<style>[\s\S]*?<\/style>/, "<style>.brilho{display:none}.onda{opacity:0}.halo{opacity:.7}.pin,.cruz{opacity:1}</style>");
       var NOVO = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(SVG);
       window.SURGILOG_LOGO_TEMA = NOVO;
       function aplicar() {
@@ -24101,7 +24154,7 @@ async function descGravar() {
     var bf = document.getElementById("btnSetorFiscal");
     var seg = bf && bf.parentElement;
     if (seg) {
-      seg.classList.add("sl-seg");
+      if (!seg.classList.contains("sl-seg")) seg.classList.add("sl-seg");   // [DESEMPENHO] add sem checar disparava o observador a cada quadro
       var pill = seg.querySelector(":scope > .sl-pill");
       if (!pill) { pill = document.createElement("span"); pill.className = "sl-pill"; pill.style.opacity = "0"; seg.insertBefore(pill, seg.firstChild); }
       var ativo = Array.prototype.find.call(seg.querySelectorAll(":scope > button"), function (b) { return b.classList.contains("bg-white"); });
@@ -24112,7 +24165,7 @@ async function descGravar() {
       var wrap = document.getElementById(id);
       var nav = wrap && wrap.querySelector("nav");
       if (!nav) return;
-      nav.classList.add("sl-nav");
+      if (!nav.classList.contains("sl-nav")) nav.classList.add("sl-nav");
       var pino = nav.querySelector(":scope > .sl-pino");
       if (!pino) { pino = document.createElement("span"); pino.className = "sl-pino"; pino.style.opacity = "0"; nav.appendChild(pino); }
       var ativo = Array.prototype.find.call(nav.querySelectorAll("button"), function (b) { return /border-\[#0DADF2\]/.test(b.className); });
@@ -24127,8 +24180,14 @@ async function descGravar() {
     requestAnimationFrame(function () { indAgendado = false; atualizarIndicadores(); });
   }
 
-  new MutationObserver(agendarIndicadores).observe(document.querySelector("header") || document.body,
-    { subtree: true, attributes: true, attributeFilter: ["class"] });
+  // só reage quando a classe muda de verdade (registro com o mesmo valor não conta)
+  new MutationObserver(function (lista) {
+    for (var i = 0; i < lista.length; i++) {
+      var r = lista[i];
+      if (r.oldValue !== (r.target.getAttribute && r.target.getAttribute("class"))) { agendarIndicadores(); return; }
+    }
+  }).observe(document.querySelector("header") || document.body,
+    { subtree: true, attributes: true, attributeFilter: ["class"], attributeOldValue: true });
   window.addEventListener("resize", agendarIndicadores);
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(agendarIndicadores);
 
@@ -26902,7 +26961,14 @@ async function descGravar() {
       document.addEventListener("visibilitychange", function () { if (!document.hidden) pararPiscar(); });
       window.addEventListener("focus", pararPiscar);
       var audio = null;
-      document.addEventListener("pointerdown", function () { try { audio = audio || new (window.AudioContext || window.webkitAudioContext)(); if (audio.state === "suspended") audio.resume(); } catch (e) {} }, { once: true });
+      // [DESEMPENHO] criar o motor de som no próprio clique travava a animação de entrada (~70 ms):
+      // cria 2 s depois do 1º clique (o navegador continua liberando o som, porque a pessoa já interagiu)
+      document.addEventListener("pointerdown", function () {
+        setTimeout(function () {
+          var cria = function () { try { audio = audio || new (window.AudioContext || window.webkitAudioContext)(); if (audio.state === "suspended") audio.resume(); } catch (e) {} };
+          if (window.requestIdleCallback) requestIdleCallback(cria, { timeout: 3000 }); else cria();
+        }, 2000);
+      }, { once: true, passive: true });
       function som() {
         try {
           audio = audio || new (window.AudioContext || window.webkitAudioContext)();
