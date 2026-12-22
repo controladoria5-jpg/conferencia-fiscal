@@ -27081,6 +27081,17 @@ async function descGravar() {
     #jogoEntregas .je-toque{ position:absolute; bottom:14px; left:0; right:0; display:none; justify-content:space-between; padding:0 16px; z-index:1; pointer-events:none; }
     #jogoEntregas .je-toque div{ display:flex; gap:10px; }
     #jogoEntregas .je-toque button{ pointer-events:auto; width:64px; height:64px; border-radius:16px; border:1px solid rgba(148,163,184,.4); background:rgba(15,23,42,.6); color:#e2e8f0; font-size:24px; touch-action:none; user-select:none; }
+    #jogoEntregas .je-op{ display:flex; flex-direction:column; align-items:center; gap:7px; }
+    #jogoEntregas .je-op > span{ font-size:11px; letter-spacing:.08em; text-transform:uppercase; color:#94a3b8; font-weight:700; }
+    #jogoEntregas .je-skins{ display:flex; gap:8px; flex-wrap:wrap; justify-content:center; max-width:720px; }
+    #jogoEntregas .je-skin{ display:flex; flex-direction:column; align-items:center; gap:4px; padding:8px 10px; min-width:78px; border-radius:12px; border:1px solid rgba(148,163,184,.3); background:rgba(15,23,42,.65); color:#e2e8f0; cursor:pointer; font:600 11px "Sora",sans-serif; }
+    #jogoEntregas .je-skin i{ width:44px; height:22px; border-radius:6px; display:block; box-shadow:inset 0 0 0 1px rgba(255,255,255,.15); }
+    #jogoEntregas .je-skin small{ font-size:10px; color:#94a3b8; font-weight:500; }
+    #jogoEntregas .je-skin.on{ border-color:#60a5fa; box-shadow:0 0 0 2px rgba(96,165,250,.35); }
+    #jogoEntregas .je-skin:disabled{ opacity:.55; cursor:not-allowed; }
+    #jogoEntregas .je-qual{ display:flex; gap:6px; }
+    #jogoEntregas .je-qual button{ padding:6px 14px; border-radius:9px; border:1px solid rgba(148,163,184,.3); background:rgba(15,23,42,.65); color:#e2e8f0; font:600 12px "Sora",sans-serif; cursor:pointer; }
+    #jogoEntregas .je-qual button.on{ background:#2563eb; border-color:#3b82f6; }
     @media (pointer:coarse){ #jogoEntregas .je-toque{ display:flex; } }
   </style>
 
@@ -27093,7 +27104,7 @@ async function descGravar() {
       <div class="je-tela" id="jeTela"></div>
       <div class="je-toque">
         <div><button type="button" data-k="esq">◀</button><button type="button" data-k="dir">▶</button></div>
-        <div><button type="button" data-k="re">▼</button><button type="button" data-k="acel">▲</button></div>
+        <div><button type="button" data-k="mao">⏸</button><button type="button" data-k="re">▼</button><button type="button" data-k="acel">▲</button></div>
       </div>
     </div>
   </div>
@@ -27117,37 +27128,73 @@ async function descGravar() {
     // =====================================================================
     // MAPA (metros; plano X/Z, Y para cima). Empresas bem espalhadas.
     // =====================================================================
-    var BLOCO = 64, RUA = 16, NX = 9, NY = 7, CALC = 3.2;
+
+    // =====================================================================
+    // MAPA — gerado automaticamente a cada partida (semente aleatória)
+    // A cidade jogável tem 13 × 11 quarteirões; em volta dela há mais cidade (anel decorativo),
+    // então nunca aparece "o fim do mundo". As empresas ficam sempre no miolo, longe da borda.
+    // =====================================================================
+    var BLOCO = 64, RUA = 16, NX = 13, NY = 11, CALC = 3.2;
     var INTER = BLOCO - RUA, LARG = NX * BLOCO + RUA, PROF = NY * BLOCO + RUA;
-    var EMPRESAS = [
-      { nome: "RENOVA", cor: "#22d3ee", bx: 4, by: 3 },
-      { nome: "MEDIC", cor: "#60a5fa", bx: 0, by: 0 },
-      { nome: "ALPINE", cor: "#a78bfa", bx: 8, by: 0 },
-      { nome: "SALVADOR", cor: "#f472b6", bx: 0, by: 6 },
-      { nome: "DMF", cor: "#fb923c", bx: 8, by: 6 },
-      { nome: "DNA", cor: "#4ade80", bx: 4, by: 0 },
-      { nome: "AVANT", cor: "#facc15", bx: 4, by: 6 },
-      { nome: "NEOSURGICAL", cor: "#f87171", bx: 0, by: 3 },
-      { nome: "ORTHOPRIME", cor: "#2dd4bf", bx: 8, by: 3 },
-      { nome: "SURGILOG", cor: "#3b82f6", bx: 2, by: 1 },
-      { nome: "NEUROPHARMA", cor: "#e879f9", bx: 6, by: 5 },
-      { nome: "MEDFACTOR", cor: "#cbd5e1", bx: 6, by: 1 }
+    var BASE_EMPRESAS = [
+      { nome: "RENOVA", cor: "#22d3ee" }, { nome: "MEDIC", cor: "#60a5fa" }, { nome: "ALPINE", cor: "#a78bfa" }, { nome: "SALVADOR", cor: "#f472b6" },
+      { nome: "DMF", cor: "#fb923c" }, { nome: "DNA", cor: "#4ade80" }, { nome: "AVANT", cor: "#facc15" }, { nome: "NEOSURGICAL", cor: "#f87171" },
+      { nome: "ORTHOPRIME", cor: "#2dd4bf" }, { nome: "SURGILOG", cor: "#3b82f6" }, { nome: "NEUROPHARMA", cor: "#e879f9" }, { nome: "MEDFACTOR", cor: "#cbd5e1" }
     ];
+    var EMPRESAS = [], RENOVA = null, TIPO_BLOCO = [];
     var EQUIPAMENTOS = ["Monitor multiparamétrico", "Kit de implantes ortopédicos", "Desfibrilador", "Bomba de infusão", "Caixa de stents",
       "Placas e parafusos", "Oxímetro de pulso", "Kit de instrumental cirúrgico", "Ventilador pulmonar", "Eletrocardiógrafo", "Próteses de quadril"];
     function rgb(hex) { var n = parseInt(hex.slice(1), 16); return [(n >> 16) / 255, ((n >> 8) & 255) / 255, (n & 255) / 255]; }
-    EMPRESAS.forEach(function (e, i) {
-      e.x = RUA + e.bx * BLOCO; e.z = RUA + e.by * BLOCO;
-      e.dx = e.x + INTER / 2; e.dz = e.z + INTER + RUA / 2;          // doca: na rua em frente à fachada
-      e.c = rgb(e.cor); e.alt = e.nome === "RENOVA" ? 14 : 34 + (i * 7) % 26;
-    });
+    var semente = 11; function rnd() { semente = (semente * 16807) % 2147483647; return (semente - 1) / 2147483646; }
+    function gerarMapa(sem) {
+      semente = sem % 2147483646 + 1;
+      EMPRESAS = [];
+      // RENOVA perto do centro
+      var cx = Math.floor(NX / 2) + Math.floor(rnd() * 3) - 1, cz = Math.floor(NY / 2) + Math.floor(rnd() * 3) - 1;
+      var usados = [[cx, cz]];
+      BASE_EMPRESAS.forEach(function (b, i) {
+        var bx = cx, bz = cz;
+        if (i > 0) {
+          for (var t = 0; t < 400; t++) {
+            bx = 1 + Math.floor(rnd() * (NX - 2)); bz = 1 + Math.floor(rnd() * (NY - 2));   // nunca na quadra da borda
+            var ok = usados.every(function (u) { return Math.abs(u[0] - bx) + Math.abs(u[1] - bz) >= (t < 300 ? 3 : 2); });
+            if (ok && Math.abs(bx - cx) + Math.abs(bz - cz) >= 3) break;
+          }
+          usados.push([bx, bz]);
+        }
+        var e = { nome: b.nome, cor: b.cor, c: rgb(b.cor), bx: bx, by: bz };
+        e.x = RUA + bx * BLOCO; e.z = RUA + bz * BLOCO;
+        e.dx = e.x + INTER / 2; e.dz = e.z + INTER + RUA / 2;
+        e.alt = i === 0 ? 14 : 34 + Math.floor(rnd() * 30);
+        EMPRESAS.push(e);
+      });
+      RENOVA = EMPRESAS[0];
+      TIPO_BLOCO = [];
+      for (var x = 0; x < NX; x++) { TIPO_BLOCO.push([]); for (var z = 0; z < NY; z++) TIPO_BLOCO[x].push(rnd()); }
+    }
     function empresaDoBloco(bx, by) { for (var i = 0; i < EMPRESAS.length; i++) if (EMPRESAS[i].bx === bx && EMPRESAS[i].by === by) return EMPRESAS[i]; return null; }
+    gerarMapa(1);
+
+    // ---------- skins da van ----------
+    var SKINS = [
+      { id: "renova", nome: "Renova", corpo: [.93, .94, .96], faixa: "#22d3ee", cruz: [.88, .1, .1], req: 0 },
+      { id: "noturna", nome: "Noturna", corpo: [.06, .07, .09], faixa: "#22d3ee", cruz: [.13, .83, .93], neon: true, req: 0 },
+      { id: "surgilog", nome: "SurgiLog", corpo: [.13, .32, .78], faixa: "#ffffff", cruz: [1, 1, 1], req: 0 },
+      { id: "bombeiro", nome: "Resgate", corpo: [.75, .06, .06], faixa: "#facc15", cruz: [1, 1, 1], req: 600 },
+      { id: "verde", nome: "Hospitalar", corpo: [.08, .45, .3], faixa: "#ffffff", cruz: [1, 1, 1], req: 1200 },
+      { id: "neon", nome: "Neon", corpo: [.12, .02, .18], faixa: "#e879f9", cruz: [.91, .47, .98], neon: true, req: 2000 },
+      { id: "ouro", nome: "Ouro", corpo: [.85, .64, .18], faixa: "#1f2937", cruz: [.1, .1, .12], ouro: true, req: 3000 }
+    ];
+    var skinAtual = "renova";
+    try { skinAtual = localStorage.getItem("je_skin") || "renova"; } catch (e) {}
+
+
 
     // =====================================================================
     // WEBGL — renderizador próprio (sem bibliotecas): sombras, céu, janelas procedurais, brilhos
     // =====================================================================
-    var gl, P = {}, estatico, cubo, rodaMesh, setaMesh, MESH = {}, brilhoFixo, brilhoDin, telaQuad, sombraFB, sombraTex, SOMBRA_RES = 2048;
-    var glOk = false, qualidade = 2;
+    var gl, P = {}, CHUNKS = [], BASE = null, cubo, rodaMesh, setaMesh, MESH = {}, brilhoFixo = null, brilhoDin, fumacaBuf, telaQuad, sombraFB, sombraTex, SOMBRA_RES = 2048;
+    var glOk = false;
     var PREC = "#ifdef GL_FRAGMENT_PRECISION_HIGH\nprecision highp float;\n#else\nprecision mediump float;\n#endif\n";
     var VS_MAIN = "attribute vec3 aP;attribute vec3 aN;attribute vec4 aC;attribute float aM;" +
       "uniform mat4 uVP;uniform mat4 uMod;uniform vec4 uCol;uniform float uUse;uniform float uMat;" +
@@ -27161,8 +27208,8 @@ async function descGravar() {
       "float unp(vec4 c){return dot(c,vec4(1.0,1.0/255.0,1.0/65025.0,1.0/16581375.0));}" +
       "float sombra(vec3 w,float ndl){vec4 s=uSVP*vec4(w,1.0);vec3 p=s.xyz/s.w*0.5+0.5;" +
       " if(p.x<0.0||p.x>1.0||p.y<0.0||p.y>1.0||p.z>1.0)return 1.0;float b=0.0012+0.004*(1.0-ndl);float t=0.0;" +
-      " for(int i=-1;i<=1;i++)for(int j=-1;j<=1;j++){t+=(p.z-b>unp(texture2D(uSombra,p.xy+vec2(float(i),float(j))*uPx)))?0.0:1.0;}" +
-      " float borda=smoothstep(0.0,0.08,min(min(p.x,1.0-p.x),min(p.y,1.0-p.y)));return mix(1.0,t/9.0,borda);}" +
+      " for(int i=0;i<2;i++)for(int j=0;j<2;j++){t+=(p.z-b>unp(texture2D(uSombra,p.xy+(vec2(float(i),float(j))-0.5)*uPx)))?0.0:1.0;}" +
+      " float borda=smoothstep(0.0,0.08,min(min(p.x,1.0-p.x),min(p.y,1.0-p.y)));return mix(1.0,t/4.0,borda);}" +
       "vec3 aces(vec3 x){return clamp((x*(2.51*x+0.03))/(x*(2.43*x+0.59)+0.14),0.0,1.0);}" +
       "void main(){vec3 n=normalize(vN);vec3 base=pow(vC.rgb,vec3(2.2));float em=1.0-vC.a;float m=floor(vM+0.5);" +
       " vec3 V=normalize(uCam-vW);float gloss=0.0;vec3 emis=vec3(0.0);float ao=1.0;" +
@@ -27186,7 +27233,7 @@ async function descGravar() {
       " else if(m==4.0){base*=0.75+0.4*h21(floor(vW.xz*1.5));}" +       // grama
       " else if(m==5.0){gloss=0.75;}" +                                // pintura de carro
       " else if(m==6.0){gloss=1.0;base*=0.6;}" +                       // vidro de carro
-      " float ndl=max(dot(n,uLuz),0.0);float sh=uTemSombra>0.5?sombra(vW,ndl):1.0;" +
+      " float ndl=max(dot(n,uLuz),0.0);float sh=(uTemSombra>0.5&&ndl>0.0)?sombra(vW,ndl):1.0;" +
       " vec3 amb=mix(vec3(0.035,0.04,0.06),vec3(0.13,0.18,0.32),0.5+0.5*n.y)*ao;" +
       " vec3 H=normalize(uLuz+V);float sp=pow(max(dot(n,H),0.0),10.0+150.0*gloss)*gloss*2.0;" +
       " float fr=pow(1.0-max(dot(n,V),0.0),4.0)*gloss;vec3 rd=reflect(-V,n);" +
@@ -27213,8 +27260,10 @@ async function descGravar() {
       "uniform mat4 uVP;uniform vec3 uR;uniform vec3 uU;uniform vec3 uCam;uniform float uFogD;varying vec2 vK;varying vec4 vCor;" +
       "void main(){vK=aK;vec3 p=aF>0.5?aC3+vec3(aK.x,0.0,aK.y)*aS:aC3+(uR*aK.x+uU*aK.y)*aS;" +
       " float d=distance(aC3,uCam);float fog=exp(-pow(d*uFogD,1.7));vCor=vec4(aCor.rgb,aCor.a*fog);gl_Position=uVP*vec4(p,1.0);}";
-    var FS_BRILHO = PREC + "varying vec2 vK;varying vec4 vCor;void main(){float d=dot(vK,vK);if(d>1.0)discard;float a=exp(-d*3.5)-0.03;gl_FragColor=vec4(vCor.rgb*max(a,0.0)*vCor.a,1.0);}";
+    var FS_BRILHO = PREC + "uniform float uFum;varying vec2 vK;varying vec4 vCor;void main(){float d=dot(vK,vK);if(d>1.0)discard;" +
+      "if(uFum>0.5){float a=pow(1.0-d,1.6);gl_FragColor=vec4(vCor.rgb,vCor.a*a);}else{float a=exp(-d*3.5)-0.03;gl_FragColor=vec4(vCor.rgb*max(a,0.0)*vCor.a,1.0);}}";
 
+    function apagarMalha(o) { if (!o) return; [o.p, o.n, o.c, o.m].forEach(function (b) { gl.deleteBuffer(b); }); }
     function compilar(vs, fs, attrs, unis) {
       function sh(t, s) { var o = gl.createShader(t); gl.shaderSource(o, s); gl.compileShader(o); if (!gl.getShaderParameter(o, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(o)); return o; }
       var p = gl.createProgram(); gl.attachShader(p, sh(gl.VERTEX_SHADER, vs)); gl.attachShader(p, sh(gl.FRAGMENT_SHADER, fs)); gl.linkProgram(p);
@@ -27234,6 +27283,9 @@ async function descGravar() {
       else if (cx * n[0] + cy * n[1] + cz * n[2] < 0) { var t = b; b = c; c = t; }
       var al = em ? 1 - em : 1;
       [a, b, c].forEach(function (v) { this.p.push(v[0], v[1], v[2]); this.n.push(n[0], n[1], n[2]); this.c.push(cor[0], cor[1], cor[2], al); this.m.push(mat || 0); }, this);
+    };
+    Malha.prototype.plano = function (cx, cy, cz, sx, sz, cor, em) {   // só a face de cima (pinturas no asfalto)
+      this.quad([cx - sx / 2, cy, cz - sz / 2], [cx + sx / 2, cy, cz - sz / 2], [cx + sx / 2, cy, cz + sz / 2], [cx - sx / 2, cy, cz + sz / 2], [0, 1, 0], cor, em, 0);
     };
     Malha.prototype.quad = function (a, b, c, d, n, cor, em, mat) { this.tri(a, b, c, n, cor, em, mat); this.tri(a, c, d, n, cor, em, mat); };
     Malha.prototype.caixa = function (cx, cy, cz, sx, sy, sz, cor, em, mat, semBase, rot) {
@@ -27284,77 +27336,92 @@ async function descGravar() {
       });
       return out;
     })();
-    Malha.prototype.copa = function (cx, cy, cz, r, cor, sem) {
-      var self = this;
+    var ICO0 = (function () { var out = []; for (var i = 0; i < ICO.length; i += 4) out.push([ICO[i][0], ICO[i + 1][0], ICO[i + 2][0]]); return out; })();
+    Malha.prototype.copa = function (cx, cy, cz, r, cor, sem, fina) {
+      var self = this, lista = fina ? ICO : ICO0;
       function jit(p) { var h = Math.sin(p[0] * 12.9 + p[1] * 78.2 + p[2] * 37.7 + sem) * 43758.5; h = h - Math.floor(h); var k = 1 + (h - .5) * .28; return [cx + p[0] * r * k, cy + p[1] * r * .85 * k, cz + p[2] * r * k]; }
-      ICO.forEach(function (t) { var tom = .85 + ((t[0][1] + 1) * .15); self.tri(jit(t[0]), jit(t[1]), jit(t[2]), null, [cor[0] * tom, cor[1] * tom, cor[2] * tom], 0, 0); });
+      lista.forEach(function (t) { var tom = .85 + ((t[0][1] + 1) * .15); self.tri(jit(t[0]), jit(t[1]), jit(t[2]), null, [cor[0] * tom, cor[1] * tom, cor[2] * tom], 0, 0); });
     };
     Malha.prototype.subir = function () {
       function buf(arr) { var b = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(arr), gl.STATIC_DRAW); return b; }
       var o = { p: buf(this.p), n: buf(this.n), c: buf(this.c), m: buf(this.m), qtd: this.p.length / 3 };
+      // caixa envolvente (para descartar o que está fora da tela)
+      var mn = [1e9, 1e9, 1e9], mx = [-1e9, -1e9, -1e9];
+      for (var i = 0; i < this.p.length; i += 3) for (var k = 0; k < 3; k++) { var v = this.p[i + k]; if (v < mn[k]) mn[k] = v; if (v > mx[k]) mx[k] = v; }
+      o.c3 = [(mn[0] + mx[0]) / 2, (mn[1] + mx[1]) / 2, (mn[2] + mx[2]) / 2]; o.r = Math.hypot(mx[0] - mn[0], mx[1] - mn[1], mx[2] - mn[2]) / 2;
       return o;
     };
 
     // ---------- cidade ----------
-    var semente = 11; function rnd() { semente = (semente * 16807) % 2147483647; return (semente - 1) / 2147483646; }
-    var LUZES = [];       // brilhos fixos (postes, janelas de rua, antenas)
+
+
+    // ---------- cidade (dividida em pedaços para desenhar só o que aparece) ----------
+    var LUZES = [], _pedacos = {};
     function brilho(lista, x, y, z, s, cor, a, plano) { lista.push({ x: x, y: y, z: z, s: s, c: cor, a: a, f: plano ? 1 : 0 }); }
-    function montarCidade() {
-      var u = new Malha();
-      var ASF = [.2, .22, .26], CAL = [.5, .51, .53], GUIA = [.62, .62, .6], GRAMA = [.2, .38, .22], FAIXA = [.95, .78, .2], BR = [.9, .9, .88];
-      u.caixa(LARG / 2, -0.6, PROF / 2, LARG + 1600, 1, PROF + 1600, [.16, .22, .17], 0, 4);           // campo em volta
-      u.caixa(LARG / 2, -0.05, PROF / 2, LARG, 0.1, PROF, ASF, 0, 2, true);
-      // faixas centrais tracejadas e de pedestre
-      for (var i = 0; i <= NX; i++) { var xc = i * BLOCO + RUA / 2; for (var z = 0; z < PROF; z += 7) { if ((z % BLOCO) < RUA + 4 || (z % BLOCO) > BLOCO - 4) continue; u.caixa(xc, 0.012, z + 2, .22, .02, 3.6, FAIXA, .1, 0, true); } }
-      for (i = 0; i <= NY; i++) { var zc = i * BLOCO + RUA / 2; for (var x = 0; x < LARG; x += 7) { if ((x % BLOCO) < RUA + 4 || (x % BLOCO) > BLOCO - 4) continue; u.caixa(x + 2, 0.012, zc, 3.6, .02, .22, FAIXA, .1, 0, true); } }
+    function pedaco(x, z) { var k = Math.floor(x / BLOCO) + "," + Math.floor(z / BLOCO); return _pedacos[k] || (_pedacos[k] = new Malha()); }
+    function montarCidade(sem) {
+      gerarMapa(sem);
+      _pedacos = {}; LUZES = [];
+      var base = new Malha();
+      var ASF = [.2, .22, .26], CAL = [.5, .51, .53], GUIA = [.62, .62, .6], FAIXA = [.95, .78, .2], BR = [.9, .9, .88];
+      var ANEL = 3;   // quadras decorativas além da borda
+      base.caixa(LARG / 2, -0.6, PROF / 2, LARG + 3000, 1, PROF + 3000, [.18, .19, .21], 0, 0);
+      base.caixa(LARG / 2, -0.05, PROF / 2, LARG + 2 * ANEL * BLOCO, 0.1, PROF + 2 * ANEL * BLOCO, ASF, 0, 2, true);
+      // faixas tracejadas e de pedestre (cidade jogável + anel)
+      for (var i = -ANEL; i <= NX + ANEL; i++) { var xc = i * BLOCO + RUA / 2; for (var z = -ANEL * BLOCO; z < PROF + ANEL * BLOCO; z += 7) { var mz = ((z % BLOCO) + BLOCO) % BLOCO; if (mz < RUA + 4 || mz > BLOCO - 4) continue; pedaco(xc, z).plano(xc, 0.02, z + 2, .22, 3.6, FAIXA, .1); } }
+      for (i = -ANEL; i <= NY + ANEL; i++) { var zc = i * BLOCO + RUA / 2; for (var x = -ANEL * BLOCO; x < LARG + ANEL * BLOCO; x += 7) { var mx = ((x % BLOCO) + BLOCO) % BLOCO; if (mx < RUA + 4 || mx > BLOCO - 4) continue; pedaco(x, zc).plano(x + 2, 0.02, zc, 3.6, .22, FAIXA, .1); } }
       for (i = 0; i <= NX; i++) for (var j = 0; j <= NY; j++) {
-        var cx = i * BLOCO + RUA / 2, cz = j * BLOCO + RUA / 2;
+        var cx = i * BLOCO + RUA / 2, cz = j * BLOCO + RUA / 2, u = pedaco(cx, cz);
         for (var k = -6; k <= 6; k += 1.5) {
-          if (j < NY) u.caixa(cx + k * .9, 0.014, cz + RUA / 2 + 1.6, .75, .02, 2.6, BR, .05, 0, true);
-          if (i < NX) u.caixa(cx + RUA / 2 + 1.6, 0.014, cz + k * .9, 2.6, .02, .75, BR, .05, 0, true);
+          if (j < NY) u.plano(cx + k * .9, 0.024, cz + RUA / 2 + 1.6, .75, 2.6, BR, .05);
+          if (i < NX) u.plano(cx + RUA / 2 + 1.6, 0.024, cz + k * .9, 2.6, .75, BR, .05);
         }
       }
-      for (var bx = 0; bx < NX; bx++) for (var by = 0; by < NY; by++) {
-        var x0 = RUA + bx * BLOCO, z0 = RUA + by * BLOCO, mx = x0 + INTER / 2, mz = z0 + INTER / 2;
-        u.caixa(mx, 0.1, mz, INTER, 0.2, INTER, GUIA, 0, 0, true);                                    // guia
-        u.caixa(mx, 0.12, mz, INTER - .4, 0.25, INTER - .4, CAL, 0, 0, true);                         // calçada
-        // postes nas esquinas e no meio das quadras (com poça de luz no chão)
-        [[.9, .9], [INTER - .9, .9], [.9, INTER - .9], [INTER - .9, INTER - .9], [INTER / 2, .9], [INTER / 2, INTER - .9], [.9, INTER / 2], [INTER - .9, INTER / 2]].forEach(function (p) {
-          var px = x0 + p[0], pz = z0 + p[1], dx = p[0] < 2 ? -1 : p[0] > INTER - 2 ? 1 : 0, dz = p[1] < 2 ? -1 : p[1] > INTER - 2 ? 1 : 0;
-          u.cilindro(px, .25, pz, .13, 7, 6, [.22, .24, .27], 5, true);
-          u.caixa(px + dx * .7, 7.2, pz + dz * .7, dx ? 1.6 : .35, .18, dz ? 1.6 : .35, [.22, .24, .27], 0, 5, false);
-          u.caixa(px + dx * 1.3, 7.05, pz + dz * 1.3, .5, .12, .5, [1, .88, .62], .95);
-          brilho(LUZES, px + dx * 1.3, 7.0, pz + dz * 1.3, 1.8, [1, .78, .48], .9);
-          brilho(LUZES, px + dx * 2.2, 0.05, pz + dz * 2.2, 7.5, [1, .7, .4], .32, true);
-        });
-        var emp = empresaDoBloco(bx, by);
-        if (emp) { sede(u, emp, x0, z0); continue; }
-        var tipo = rnd();
-        if (tipo < .14) { parque(u, x0, z0); continue; }
-        var gr = [mx, mz]; u.caixa(gr[0], 0.26, gr[1], INTER - 2 * CALC, 0.05, INTER - 2 * CALC, [.3, .31, .33], 0, 0, true);
-        // árvores na calçada
-        for (var t = 6; t < INTER - 4; t += 11) { arvore(u, x0 + t, z0 + 1.8, .8); arvore(u, x0 + t, z0 + INTER - 1.8, .8); }
+      for (var bx = -ANEL; bx < NX + ANEL; bx++) for (var by = -ANEL; by < NY + ANEL; by++) {
+        var x0 = RUA + bx * BLOCO, z0 = RUA + by * BLOCO, mx2 = x0 + INTER / 2, mz2 = z0 + INTER / 2;
+        var dentro = bx >= 0 && by >= 0 && bx < NX && by < NY, distBorda = Math.max(-bx, -by, bx - NX + 1, by - NY + 1);
+        var uu = pedaco(mx2, mz2);
+        uu.caixa(mx2, 0.1, mz2, INTER, 0.2, INTER, GUIA, 0, 0, true);
+        uu.caixa(mx2, 0.12, mz2, INTER - .4, 0.25, INTER - .4, CAL, 0, 0, true);
+        if (distBorda <= 0) postes(uu, x0, z0);
+        var emp = dentro ? empresaDoBloco(bx, by) : null;
+        if (emp) { sede(uu, emp, x0, z0); continue; }
+        var tipo = dentro ? TIPO_BLOCO[bx][by] : rnd();
+        if (tipo < .13 && distBorda < 1) { parque(uu, x0, z0); continue; }
+        uu.caixa(mx2, 0.26, mz2, INTER - 2 * CALC, 0.05, INTER - 2 * CALC, [.3, .31, .33], 0, 0, true);
+        if (distBorda <= 0) for (var t = 8; t < INTER - 4; t += 16) { arvore(uu, x0 + t, z0 + 1.8, .8); arvore(uu, x0 + t, z0 + INTER - 1.8, .8); }
+        var lado = INTER - 2 * CALC - 4;
+        if (distBorda >= 2) { predio(uu, mx2, mz2, lado * (.8 + rnd() * .15), lado * (.8 + rnd() * .15), 40 + rnd() * 80, true); continue; }   // silhueta ao longe
         var lotes = tipo < .45 ? [[0, 0, 1]] : tipo < .75 ? [[-1, 0, .5], [1, 0, .5]] : [[-1, -1, .5], [1, -1, .5], [-1, 1, .5], [1, 1, .5]];
         lotes.forEach(function (l) {
-          var lado = (INTER - 2 * CALC - 4);
           var w = (lotes.length === 1 ? lado : lado / 2 - 2) * (.78 + rnd() * .2), d = (lotes.length === 4 ? lado / 2 - 2 : lado) * (.72 + rnd() * .22);
-          var px = mx + l[0] * (lado / 4 + 1), pz = mz + (lotes.length === 4 ? l[1] * (lado / 4 + 1) : 0);
-          var h = lotes.length === 1 ? 30 + rnd() * 70 : 10 + rnd() * 36;
-          predio(u, px, pz, w, d, h);
+          var px = mx2 + l[0] * (lado / 4 + 1), pz = mz2 + (lotes.length === 4 ? l[1] * (lado / 4 + 1) : 0);
+          predio(uu, px, pz, w, d, lotes.length === 1 ? 30 + rnd() * 70 : 10 + rnd() * 36);
         });
       }
-      // floresta em volta da cidade
-      for (i = 0; i < 260; i++) {
-        var a = rnd() * 6.283, r = 1 + rnd() * .9, px = LARG / 2 + Math.cos(a) * (LARG * .55 + 25) * r, pz = PROF / 2 + Math.sin(a) * (PROF * .55 + 25) * r;
-        arvore(u, px, pz, 1.4 + rnd());
-      }
-      return u;
+      // sobe para a placa de vídeo
+      if (BASE) apagarMalha(BASE); CHUNKS.forEach(apagarMalha);
+      BASE = base.subir(); CHUNKS = Object.keys(_pedacos).map(function (k) { return _pedacos[k].subir(); }); _pedacos = {};
+      if (brilhoFixo) gl.deleteBuffer(brilhoFixo.buf);
+      brilhoFixo = montarBrilhos(LUZES, gl.STATIC_DRAW);
     }
+    function postes(u, x0, z0) {
+      [[.9, .9], [INTER - .9, .9], [.9, INTER - .9], [INTER - .9, INTER - .9], [INTER / 2, .9], [INTER / 2, INTER - .9]].forEach(function (p) {
+        var px = x0 + p[0], pz = z0 + p[1], dx = p[0] < 2 ? -1 : p[0] > INTER - 2 ? 1 : 0, dz = p[1] < 2 ? -1 : p[1] > INTER - 2 ? 1 : 0;
+        u.cilindro(px, .25, pz, .13, 7, 4, [.22, .24, .27], 5, true);
+        u.caixa(px + dx * .7, 7.2, pz + dz * .7, dx ? 1.6 : .35, .18, dz ? 1.6 : .35, [.22, .24, .27], 0, 5, false);
+        u.caixa(px + dx * 1.3, 7.05, pz + dz * 1.3, .5, .12, .5, [1, .88, .62], .95);
+        brilho(LUZES, px + dx * 1.3, 7.0, pz + dz * 1.3, 1.8, [1, .78, .48], .9);
+        brilho(LUZES, px + dx * 2.2, 0.05, pz + dz * 2.2, 7.5, [1, .7, .4], .32, true);
+      });
+    }
+
     var TONS = [[.55, .52, .48], [.62, .6, .56], [.42, .44, .48], [.5, .45, .4], [.68, .66, .62], [.36, .38, .42], [.58, .5, .44]];
-    function predio(u, px, pz, w, d, h) {
+    function predio(u, px, pz, w, d, h, simples) {
       var base = TONS[Math.floor(rnd() * TONS.length)], vid = rnd() < .2;
       u.caixa(px, h / 2 + .25, pz, w, h, d, base, 0, vid ? 3 : 1, true);
       u.caixa(px, h + .45, pz, w + .5, .4, d + .5, [base[0] * .8, base[1] * .8, base[2] * .8], 0, 0);                    // platibanda
+      if (simples) { if (rnd() < .4) brilho(LUZES, px, h + 1.2, pz, 2, [1, .2, .15], .9); return; }
       if (h > 40 && rnd() < .7) {                                                                                       // recuo no topo
         var h2 = 6 + rnd() * 16; u.caixa(px, h + h2 / 2 + .6, pz, w * .62, h2, d * .62, base, 0, vid ? 3 : 1, true);
         u.caixa(px, h + h2 + .8, pz, w * .66, .4, d * .66, [.3, .3, .32], 0, 0);
@@ -27368,7 +27435,7 @@ async function descGravar() {
     }
     function arvore(u, x, z, esc) {
       var h = (2.6 + rnd() * 1.4) * esc;
-      u.cilindro(x, .25, z, .16 * esc, h, 5, [.32, .22, .15], 0, true);
+      u.cilindro(x, .25, z, .16 * esc, h, 4, [.32, .22, .15], 0, true);
       var g = [[.16, .4, .2], [.2, .46, .18], [.13, .34, .22], [.26, .44, .16]][Math.floor(rnd() * 4)];
       u.copa(x, h + 1.4 * esc, z, (1.7 + rnd() * .6) * esc, g, rnd() * 100);
     }
@@ -27406,23 +27473,31 @@ async function descGravar() {
     }
 
     // ---------- veículos (malhas) ----------
-    function montarVeiculos() {
-      var BR = [.93, .94, .96], VID = [.05, .08, .12], PNEU = [.06, .06, .07], FAROL = [1, .96, .82], LANT = [1, .1, .08], CIA = rgb("#22d3ee"), VERM = [.88, .1, .1], CINZA = [.18, .19, .21];
-      // VAN da Renova (ambulância de entregas)
-      var v = new Malha();
-      v.perfil([[-2.5, .35], [2.5, .35], [2.55, .95], [2.3, 1.25], [1.4, 2.15], [-2.4, 2.2], [-2.5, 2.05]], 2.04, BR, 5, { 3: { cor: VID, mat: 6 } });
-      v.perfil([[.6, 1.32], [2.05, 1.32], [1.38, 2.02], [.6, 2.02]], 2.06, VID, 6);                              // janelas da cabine
-      v.perfil([[-2.45, .95], [2.52, .95], [2.47, 1.18], [-2.45, 1.18]], 2.07, CIA, 5);                          // faixa ciano
-      [1, -1].forEach(function (s) { v.caixa(-.9, 1.6, s * 1.04, .9, .28, .02, VERM, .2, 0); v.caixa(-.9, 1.6, s * 1.04, .28, .9, .02, VERM, .2, 0); });
-      v.caixa(-.9, 2.23, 0, 1.1, .03, .32, VERM, .2, 0); v.caixa(-.9, 2.23, 0, .32, .03, 1.1, VERM, .2, 0);
-      v.caixa(2.56, .55, 0, .14, .35, 2.06, CINZA, 0, 5); v.caixa(-2.52, .55, 0, .14, .35, 2.06, CINZA, 0, 5);  // para-choques
+
+
+    // ---------- veículos ----------
+    var BR = [.93, .94, .96], VID = [.05, .08, .12], PNEU = [.06, .06, .07], FAROL = [1, .96, .82], LANT = [1, .1, .08], CINZA = [.18, .19, .21];
+    function rodaEm(m, x, y, z, r, w) { m.cilindro(x, y, z, r, w, 12, PNEU, 0); m.cilindro(x, y, z, r * .6, w + .02, 8, [.6, .62, .65], 5); }
+    function malhaVan(sk) {
+      var v = new Malha(), corpo = sk.corpo, fx = rgb(sk.faixa), mat = sk.ouro ? 6 : 5;
+      v.perfil([[-2.5, .35], [2.5, .35], [2.55, .95], [2.3, 1.25], [1.4, 2.15], [-2.4, 2.2], [-2.5, 2.05]], 2.04, corpo, mat, { 3: { cor: VID, mat: 6 } });
+      v.perfil([[.6, 1.32], [2.05, 1.32], [1.38, 2.02], [.6, 2.02]], 2.06, VID, 6);
+      v.perfil([[-2.45, .95], [2.52, .95], [2.47, 1.18], [-2.45, 1.18]], 2.07, fx, 5);
+      if (sk.neon) v.perfil([[-2.45, .42], [2.5, .42], [2.5, .52], [-2.45, .52]], 2.08, fx, 0), v.caixa(0, .42, 0, 4.9, .04, 2.09, fx, .9);
+      [1, -1].forEach(function (s) { v.caixa(-.9, 1.62, s * 1.04, .9, .28, .02, sk.cruz, .2, 0); v.caixa(-.9, 1.62, s * 1.04, .28, .9, .02, sk.cruz, .2, 0); });
+      v.caixa(-.9, 2.23, 0, 1.1, .03, .32, sk.cruz, .2, 0); v.caixa(-.9, 2.23, 0, .32, .03, 1.1, sk.cruz, .2, 0);
+      v.caixa(.55, 2.3, 0, .35, .16, 1.3, CINZA, 0, 5);                                                         // base do giroflex
+      v.caixa(2.56, .55, 0, .14, .35, 2.06, CINZA, 0, 5); v.caixa(-2.52, .55, 0, .14, .35, 2.06, CINZA, 0, 5);
       v.caixa(2.53, 1.0, .72, .06, .22, .42, FAROL, 1); v.caixa(2.53, 1.0, -.72, .06, .22, .42, FAROL, 1);
       v.caixa(-2.52, 1.25, .88, .06, .5, .2, LANT, .7); v.caixa(-2.52, 1.25, -.88, .06, .5, .2, LANT, .7);
-      v.caixa(.9, 1.55, 1.07, .25, .12, .2, CINZA, 0, 5); v.caixa(.9, 1.55, -1.07, .25, .12, .2, CINZA, 0, 5); // retrovisores
-      MESH.van = v.subir();
-      // carro de passeio (uma malha por cor)
+      v.caixa(.9, 1.55, 1.07, .25, .12, .2, CINZA, 0, 5); v.caixa(.9, 1.55, -1.07, .25, .12, .2, CINZA, 0, 5);
+      v.cilindro(-2.6, .32, -.62, .07, .3, 6, [.35, .36, .38], 5);   // escapamento (eixo Z deitado não serve; usa cilindro curto)
+      return v.subir();
+    }
+    function montarVeiculos() {
+      MESH.van = {};
       var CORES = [[.92, .92, .93], [.7, .72, .75], [.08, .09, .1], [.1, .18, .42], [.62, .08, .08], [.32, .34, .37], [.72, .64, .5], [.12, .3, .22]];
-      MESH.carros = CORES.map(function (c) {
+      MESH.carros = CORES.map(function (c) {   // carro já com as rodas (1 desenho por carro)
         var m = new Malha();
         m.perfil([[-2.2, .3], [2.2, .3], [2.28, .6], [2.05, .9], [-2.1, .95], [-2.25, .65]], 1.84, c, 5);
         m.perfil([[-1.75, .9], [.95, .9], [.1, 1.42], [-.95, 1.42]], 1.6, VID, 6, { 2: { cor: c, mat: 5 } });
@@ -27430,9 +27505,9 @@ async function descGravar() {
         m.caixa(2.27, .72, .62, .05, .14, .38, FAROL, 1); m.caixa(2.27, .72, -.62, .05, .14, .38, FAROL, 1);
         m.caixa(-2.24, .78, .65, .05, .16, .35, LANT, .7); m.caixa(-2.24, .78, -.65, .05, .16, .35, LANT, .7);
         m.caixa(2.25, .4, 0, .12, .2, 1.86, CINZA, 0, 5); m.caixa(-2.22, .4, 0, .12, .2, 1.86, CINZA, 0, 5);
+        [[1.4, .86], [1.4, -.86], [-1.4, .86], [-1.4, -.86]].forEach(function (w) { rodaEm(m, w[0], .36, w[1], .36, .26); });
         return m.subir();
       });
-      // caminhão de entrega
       MESH.caminhoes = [[.85, .2, .15], [.2, .35, .7], [.95, .65, .1]].map(function (c) {
         var m = new Malha();
         m.perfil([[1.0, .5], [3.3, .5], [3.35, 1.4], [3.0, 2.6], [1.0, 2.7]], 2.3, c, 5, { 3: { cor: VID, mat: 6 } });
@@ -27440,52 +27515,52 @@ async function descGravar() {
         m.caixa(-1.4, .55, 0, 4.6, .3, 2.2, CINZA, 0, 0);
         m.caixa(3.34, 1.0, .8, .06, .25, .4, FAROL, 1); m.caixa(3.34, 1.0, -.8, .06, .25, .4, FAROL, 1);
         m.caixa(-3.71, 1.0, .9, .06, .3, .25, LANT, .7); m.caixa(-3.71, 1.0, -.9, .06, .3, .25, LANT, .7);
+        [[2.4, 1.05], [2.4, -1.05], [-1.2, 1.1], [-1.2, -1.1], [-2.6, 1.1], [-2.6, -1.1]].forEach(function (w) { rodaEm(m, w[0], .45, w[1], .45, .3); });
         return m.subir();
       });
-      var r = new Malha(); r.cilindro(0, 0, 0, .4, .3, 14, PNEU, 0); r.cilindro(0, 0, 0, .24, .32, 10, [.6, .62, .65], 5); rodaMesh = r.subir();
-      var c = new Malha(); c.caixa(0, 0, 0, 1, 1, 1, [1, 1, 1]); cubo = c.subir();
-    }
-    // a seta não é convexa: monta como corpo + ponta
-    function montarSeta() {
+      var r = new Malha(); rodaEm(r, 0, 0, 0, .4, .3); rodaMesh = r.subir();
       var s = new Malha();
       s.perfil([[-1.5, -.32], [.2, -.32], [.2, .32], [-1.5, .32]], .35, [1, 1, 1], 0);
       s.perfil([[.2, -.95], [1.7, 0], [.2, .95]], .35, [1, 1, 1], 0);
-      // deita a seta: (x, y, z) -> (x, z, y)  (fica no plano do chão, apontando para +x)
       for (var i = 0; i < s.p.length; i += 3) { var y = s.p[i + 1]; s.p[i + 1] = s.p[i + 2]; s.p[i + 2] = y; y = s.n[i + 1]; s.n[i + 1] = s.n[i + 2]; s.n[i + 2] = y; }
       setaMesh = s.subir();
+      var c = new Malha(); c.caixa(0, 0, 0, 1, 1, 1, [1, 1, 1]); cubo = c.subir();
     }
+    function vanDaSkin() { var sk = SKINS.filter(function (s) { return s.id === skinAtual; })[0] || SKINS[0]; return MESH.van[sk.id] || (MESH.van[sk.id] = malhaVan(sk)); }
 
+    function criarSombra(res) {
+      if (sombraTex) { gl.deleteTexture(sombraTex); gl.deleteFramebuffer(sombraFB); }
+      SOMBRA_RES = res;
+      sombraTex = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, sombraTex);
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, res, res, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+      var rb = gl.createRenderbuffer(); gl.bindRenderbuffer(gl.RENDERBUFFER, rb); gl.renderbufferStorage(gl.RENDERBUFFER, gl.DEPTH_COMPONENT16, res, res);
+      sombraFB = gl.createFramebuffer(); gl.bindFramebuffer(gl.FRAMEBUFFER, sombraFB);
+      gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, sombraTex, 0);
+      gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.RENDERBUFFER, rb);
+      var ok = gl.checkFramebufferStatus(gl.FRAMEBUFFER) === gl.FRAMEBUFFER_COMPLETE;
+      gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+      return ok;
+    }
     function iniciarGL(cv) {
       gl = cv.getContext("webgl", { antialias: true, alpha: false, powerPreference: "high-performance" }) || cv.getContext("experimental-webgl");
       if (!gl) return false;
       P.main = compilar(VS_MAIN, FS_MAIN, ["aP", "aN", "aC", "aM"], ["uVP", "uMod", "uCol", "uUse", "uMat", "uLuz", "uCorLuz", "uCam", "uFog", "uFogD", "uAlpha", "uSombra", "uSVP", "uTemSombra", "uPx"]);
       P.sombra = compilar(VS_SOMBRA, FS_SOMBRA, ["aP"], ["uVP", "uMod"]);
       P.ceu = compilar(VS_CEU, FS_CEU, ["aP"], ["uF", "uR", "uU", "uT", "uLuz", "uFog"]);
-      P.brilho = compilar(VS_BRILHO, FS_BRILHO, ["aC3", "aK", "aCor", "aS", "aF"], ["uVP", "uR", "uU", "uCam", "uFogD"]);
+      P.brilho = compilar(VS_BRILHO, FS_BRILHO, ["aC3", "aK", "aCor", "aS", "aF"], ["uVP", "uR", "uU", "uCam", "uFogD", "uFum"]);
       gl.enable(gl.DEPTH_TEST); gl.enable(gl.CULL_FACE);
       telaQuad = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, telaQuad); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
-      // mapa de sombra (profundidade empacotada em RGBA: funciona em qualquer WebGL 1)
-      sombraTex = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, sombraTex);
-      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, SOMBRA_RES, SOMBRA_RES, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
-      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
-      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
-      var rb = gl.createRenderbuffer(); gl.bindRenderbuffer(gl.RENDERBUFFER, rb); gl.renderbufferStorage(gl.RENDERBUFFER, gl.DEPTH_COMPONENT16, SOMBRA_RES, SOMBRA_RES);
-      sombraFB = gl.createFramebuffer(); gl.bindFramebuffer(gl.FRAMEBUFFER, sombraFB);
-      gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, sombraTex, 0);
-      gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.RENDERBUFFER, rb);
-      if (gl.checkFramebufferStatus(gl.FRAMEBUFFER) !== gl.FRAMEBUFFER_COMPLETE) qualidade = 1;
-      gl.bindFramebuffer(gl.FRAMEBUFFER, null);
-      LUZES = []; semente = 11;
-      estatico = montarCidade().subir();
-      montarVeiculos(); montarSeta();
-      brilhoFixo = montarBrilhos(LUZES, gl.STATIC_DRAW);
-      brilhoDin = { buf: gl.createBuffer(), qtd: 0 };
+      if (!criarSombra(qualidade === 3 ? 2048 : 1024)) qualidade = 1;
+      montarVeiculos();
+      brilhoDin = { buf: gl.createBuffer(), qtd: 0 }; fumacaBuf = { buf: gl.createBuffer(), qtd: 0 };
       return true;
     }
     function dadosBrilhos(lista) {
-      var K = [[-1, -1], [1, -1], [1, 1], [-1, -1], [1, 1], [-1, 1]], out = [];
-      lista.forEach(function (l) { K.forEach(function (k) { out.push(l.x, l.y, l.z, k[0], k[1], l.c[0], l.c[1], l.c[2], l.a, l.s, l.f); }); });
-      return new Float32Array(out);
+      var K = [-1, -1, 1, -1, 1, 1, -1, -1, 1, 1, -1, 1], out = new Float32Array(lista.length * 66), o = 0;
+      for (var i = 0; i < lista.length; i++) { var l = lista[i]; for (var k = 0; k < 12; k += 2) { out[o++] = l.x; out[o++] = l.y; out[o++] = l.z; out[o++] = K[k]; out[o++] = K[k + 1]; out[o++] = l.c[0]; out[o++] = l.c[1]; out[o++] = l.c[2]; out[o++] = l.a; out[o++] = l.s; out[o++] = l.f; } }
+      return out;
     }
     function montarBrilhos(lista, uso) { var b = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, b); var d = dadosBrilhos(lista); gl.bufferData(gl.ARRAY_BUFFER, d, uso); return { buf: b, qtd: d.length / 11 }; }
     function ligarMalha(pr, m, soPos) {
@@ -27508,132 +27583,232 @@ async function descGravar() {
     }
     function mult(a, b) { var o = new Float32Array(16); for (var i = 0; i < 4; i++) for (var j = 0; j < 4; j++) { var s = 0; for (var k = 0; k < 4; k++) s += a[k * 4 + j] * b[i * 4 + k]; o[i * 4 + j] = s; } return o; }
     var MM = new Float32Array(16), ID = new Float32Array([1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1]);
-    function modelo(x, y, z, ang, sx, sy, sz, rx) {   // rx: rotação extra em torno do eixo local z (giro da roda)
-      var c = Math.cos(ang), s = Math.sin(ang); sx = sx || 1; sy = sy || 1; sz = sz || 1;
-      var cr = Math.cos(rx || 0), sr = Math.sin(rx || 0);
-      // R = Ry(ang) * Rz(rx) * S
-      MM[0] = c * cr * sx; MM[1] = sr * sx; MM[2] = s * cr * sx; MM[3] = 0;
-      MM[4] = -c * sr * sy; MM[5] = cr * sy; MM[6] = -s * sr * sy; MM[7] = 0;
-      MM[8] = -s * sz; MM[9] = 0; MM[10] = c * sz; MM[11] = 0; MM[12] = x; MM[13] = y; MM[14] = z; MM[15] = 1;
+    // M = T · Ry(rumo) · Rz(arfagem) · Rx(rolagem) · S
+    function modelo(x, y, z, yaw, pitch, roll, sx, sy, sz) {
+      var cy = Math.cos(yaw), sy_ = Math.sin(yaw), cp = Math.cos(pitch || 0), sp = Math.sin(pitch || 0), cr = Math.cos(roll || 0), sr = Math.sin(roll || 0);
+      sx = sx || 1; sy = sy || 1; sz = sz || 1;
+      // Ry = [[cy,0,-sy],[0,1,0],[sy,0,cy]]  Rz = [[cp,-sp,0],[sp,cp,0],[0,0,1]]  Rx = [[1,0,0],[0,cr,-sr],[0,sr,cr]]
+      var a00 = cy * cp, a01 = -cy * sp, a02 = -sy_, a10 = sp, a11 = cp, a12 = 0, a20 = sy_ * cp, a21 = -sy_ * sp, a22 = cy;   // Ry·Rz
+      var b00 = a00, b01 = a01 * cr + a02 * sr, b02 = -a01 * sr + a02 * cr;
+      var b10 = a10, b11 = a11 * cr + a12 * sr, b12 = -a11 * sr + a12 * cr;
+      var b20 = a20, b21 = a21 * cr + a22 * sr, b22 = -a21 * sr + a22 * cr;
+      MM[0] = b00 * sx; MM[1] = b10 * sx; MM[2] = b20 * sx; MM[3] = 0;
+      MM[4] = b01 * sy; MM[5] = b11 * sy; MM[6] = b21 * sy; MM[7] = 0;
+      MM[8] = b02 * sz; MM[9] = b12 * sz; MM[10] = b22 * sz; MM[11] = 0;
+      MM[12] = x; MM[13] = y; MM[14] = z; MM[15] = 1;
       return MM;
     }
+    function planos(m) {   // planos do frustum (para descartar o que está fora da tela)
+      var p = [], r = function (i) { return [m[i], m[4 + i], m[8 + i], m[12 + i]]; }, r0 = r(0), r1 = r(1), r2 = r(2), r3 = r(3);
+      [[1, r0], [-1, r0], [1, r1], [-1, r1], [1, r2], [-1, r2]].forEach(function (q) { var s = q[0], v = q[1]; var a = [r3[0] + s * v[0], r3[1] + s * v[1], r3[2] + s * v[2], r3[3] + s * v[3]], l = Math.hypot(a[0], a[1], a[2]); p.push([a[0] / l, a[1] / l, a[2] / l, a[3] / l]); });
+      return p;
+    }
+    function visivel(pl, c, r) { for (var i = 0; i < 6; i++) if (pl[i][0] * c[0] + pl[i][1] * c[1] + pl[i][2] * c[2] + pl[i][3] < -r) return false; return true; }
 
     // =====================================================================
     // JOGO
     // =====================================================================
     var cvGL, cvH, hx, W = 0, H = 0, dpr = 1, rodando = false, raf = 0, ultimo = 0;
-    var teclas = {}, carro, trafego, pedido, pontos, entregas, tempo, combo, mensagens, particulas, recorde = 0, fase, cam, VP, tremor = 0, banner = null, medFps = [];
-    try { recorde = +localStorage.getItem("je_recorde") || 0; } catch (e) {}
-    var RENOVA = EMPRESAS[0];
+    var teclas = {}, carro, trafego, pedido, pontos, entregas, tempo, combo, mensagens, particulas, fumaca = [], recorde = 0, fase, cam, VP, tremor = 0, banner = null, medFps = [], drift = 0;
+    var qualidade = 2;   // 3 alto, 2 médio, 1 baixo
+    try { recorde = +localStorage.getItem("je_recorde") || 0; qualidade = +localStorage.getItem("je_qualidade") || 2; } catch (e) {}
 
     function aviso(t, cor) { mensagens.push({ t: t, cor: cor || "#e2e8f0", vida: 3.6 }); if (mensagens.length > 3) mensagens.shift(); }
-    function faixa(t, sub, cor) { banner = { t: t, sub: sub || "", cor: cor, vida: 2.6 }; }
+    function faixa(t, sub, cor) { banner = { t: t, sub: sub || "", cor: cor, vida: 2.8 }; }
     function novoPedido(jaCarregado) {
       var ult = pedido && pedido.destino, destinos = EMPRESAS.slice(1).filter(function (e) { return e !== ult; });
       var d = destinos[Math.floor(Math.random() * destinos.length)];
       var dist = Math.abs(d.dx - RENOVA.dx) + Math.abs(d.dz - RENOVA.dz);
-      pedido = { item: EQUIPAMENTOS[Math.floor(Math.random() * EQUIPAMENTOS.length)], destino: d, carregado: !!jaCarregado, integridade: 100, prazo: Math.round(18 + dist / 13) };
+      pedido = { item: EQUIPAMENTOS[Math.floor(Math.random() * EQUIPAMENTOS.length)], destino: d, carregado: !!jaCarregado, integridade: 100, prazo: Math.round(16 + dist / 14) };
       pedido.restante = pedido.prazo;
+    }
+    function posLivre(t) {   // coloca um carro do trânsito numa faixa longe do jogador
+      var horiz = Math.random() < .5, linha = Math.floor(Math.random() * ((horiz ? NY : NX) + 1)), sentido = Math.random() < .5 ? 1 : -1;
+      var centro = linha * BLOCO + RUA / 2, fx = centro + (horiz ? (sentido > 0 ? 3.6 : -3.6) : (sentido > 0 ? -3.6 : 3.6));
+      t.horiz = horiz; t.sentido = sentido; t.faixa = fx; t.solto = 0; t.vx = 0; t.vz = 0; t.w = 0; t.v = t.vbase * .5;
+      for (var k = 0; k < 20; k++) {
+        if (horiz) { t.x = Math.random() * LARG; t.z = fx; t.ang = sentido > 0 ? 0 : Math.PI; } else { t.x = fx; t.z = Math.random() * PROF; t.ang = sentido > 0 ? Math.PI / 2 : -Math.PI / 2; }
+        if (!carro || Math.hypot(t.x - carro.x, t.z - carro.z) > 90) break;
+      }
     }
     function criarTrafego() {
       trafego = [];
-      for (var i = 0; i < 34; i++) {
-        var horiz = i % 2 === 0, linha = Math.floor(Math.random() * (horiz ? NY + 1 : NX + 1)), sentido = Math.random() < .5 ? 1 : -1;
-        var centro = linha * BLOCO + RUA / 2, fx = centro + (horiz ? (sentido > 0 ? 3.6 : -3.6) : (sentido > 0 ? -3.6 : 3.6));
-        var cam = i % 6 === 0;
-        var t = { horiz: horiz, sentido: sentido, faixa: fx, vbase: 9 + Math.random() * 7, v: 0, tipo: cam ? "caminhao" : "carro", mesh: cam ? MESH.caminhoes[i % MESH.caminhoes.length] : MESH.carros[i % MESH.carros.length], giro: 0 };
-        if (horiz) { t.x = Math.random() * LARG; t.z = fx; t.ang = sentido > 0 ? 0 : Math.PI; } else { t.x = fx; t.z = Math.random() * PROF; t.ang = sentido > 0 ? Math.PI / 2 : -Math.PI / 2; }
-        if (Math.hypot(t.x - carro.x, t.z - carro.z) < 30) t[horiz ? "x" : "z"] += 90;
-        trafego.push(t);
+      for (var i = 0; i < 46; i++) {
+        var caminhao = i % 6 === 0;
+        var t = { vbase: 9 + Math.random() * 7, tipo: caminhao ? "caminhao" : "carro", mesh: caminhao ? MESH.caminhoes[i % MESH.caminhoes.length] : MESH.carros[i % MESH.carros.length],
+          m: caminhao ? 7000 : 1400, I: caminhao ? 30000 : 2200, meio: caminhao ? 2.6 : 1.5, raio: caminhao ? 1.3 : 1.0 };
+        posLivre(t); trafego.push(t);
       }
     }
     function resetarMundo() {
-      carro = { x: RENOVA.dx - 8, z: RENOVA.dz + 3.6, ang: 0, v: 0, giro: 0, esterco: 0 };
+      carro = { x: RENOVA.dx - 8, z: RENOVA.dz + 3.6, ang: 0, vx: 0, vz: 0, w: 0, delta: 0, giro: 0, u: 0, vl: 0, arf: 0, rol: 0, va: 0, vr: 0, acL: 0, acT: 0, deriva: 0, acel: 0, m: 2300, I: 4200 };
       cam = { x: carro.x - 12, y: 5, z: carro.z, ang: 0 };
-      mensagens = []; particulas = []; pontos = 0; entregas = 0; tempo = 150; combo = 0; banner = null; pedido = null;
+      mensagens = []; particulas = []; fumaca = []; pontos = 0; entregas = 0; tempo = 150; combo = 0; banner = null; pedido = null; drift = 0;
       criarTrafego();
     }
     function iniciar() {
+      montarCidade((Math.random() * 1e9) | 0);       // cidade nova a cada partida
       resetarMundo(); novoPedido(true); fase = "jogo"; esconderTela();
       faixa("Leve até a " + pedido.destino.nome, "📦 " + pedido.item + " já está na van", pedido.destino.cor);
     }
 
-    // ---------- colisão (círculo x quadras): empurra para fora e desliza, nunca gruda ----------
-    var RAIO = 2.1;
-    function resolverQuadras(o) {
-      var bateu = 0, tocou = false;
-      var bx0 = Math.max(0, Math.floor((o.x - RUA - RAIO) / BLOCO)), bx1 = Math.min(NX - 1, Math.floor((o.x - RUA + RAIO) / BLOCO));
-      var bz0 = Math.max(0, Math.floor((o.z - RUA - RAIO) / BLOCO)), bz1 = Math.min(NY - 1, Math.floor((o.z - RUA + RAIO) / BLOCO));
-      for (var bx = bx0; bx <= bx1; bx++) for (var bz = bz0; bz <= bz1; bz++) {
-        var x0 = RUA + bx * BLOCO, z0 = RUA + bz * BLOCO, x1 = x0 + INTER, z1 = z0 + INTER;
-        var px = Math.max(x0, Math.min(o.x, x1)), pz = Math.max(z0, Math.min(o.z, z1)), dx = o.x - px, dz = o.z - pz, d = Math.hypot(dx, dz);
-        if (d >= RAIO) continue;
-        if (d < 1e-4) { var e = [o.x - x0, x1 - o.x, o.z - z0, z1 - o.z], m = Math.min.apply(null, e), k = e.indexOf(m); dx = k === 0 ? -1 : k === 1 ? 1 : 0; dz = k === 2 ? -1 : k === 3 ? 1 : 0; o.x += dx * (m + RAIO); o.z += dz * (m + RAIO); }
-        else { var p = (RAIO - d) / d; o.x += dx * p; o.z += dz * p; dx /= d; dz /= d; }
-        var fn = Math.cos(o.ang) * dx + Math.sin(o.ang) * dz;
-        if (fn * o.v < 0) {
-          if (!o.encostado) { bateu = Math.max(bateu, -fn * o.v); o.v *= Math.max(0.15, 1 - fn * fn); }
-          var lim = 30 * (1 - Math.abs(fn)) + 1.5; o.v = Math.max(-lim, Math.min(lim, o.v)); tocou = true;
+    // =====================================================================
+    // FÍSICA DA VAN — modelo de bicicleta com pneus (deriva, aderência, freio de mão) e colisão com impulso
+    // =====================================================================
+    var V = { a: 1.5, b: 1.6, Cf: 90000, Cr: 100000, mu: 1.05, motor: 15500, freio: 17000, arrasto: .42, rol: 260, mHL: 2.55, mHW: 1.05 };
+    function fisicaVan(dt, ativo) {
+      var n = 4, h = dt / n, c = carro, L = V.a + V.b, g = 9.81;
+      var acel = ativo ? (teclas.acel ? 1 : 0) - (teclas.re ? 1 : 0) : 0, mao = ativo && teclas.mao;
+      var giro = ativo ? (teclas.dir ? 1 : 0) - (teclas.esq ? 1 : 0) : 0;
+      c.acel = acel; var impactoMax = 0;
+      for (var it = 0; it < n; it++) {
+        var cs = Math.cos(c.ang), sn = Math.sin(c.ang), u = c.vx * cs + c.vz * sn, vl = -c.vx * sn + c.vz * cs;
+        var alvoD = giro * (0.6 - 0.42 * Math.min(1, Math.abs(u) / 30));
+        c.delta += (alvoD - c.delta) * Math.min(1, h * 7);
+        var Ft = 0;
+        if (acel > 0) Ft = u < -0.5 ? V.freio : V.motor * Math.max(0.25, 1 - u / 42);
+        else if (acel < 0) Ft = u > 0.5 ? -V.freio : (u > -11 ? -V.motor * .55 : 0);
+        var Fres = -V.arrasto * u * Math.abs(u) - (Math.abs(u) > .1 ? V.rol * Math.sign(u) : 0);
+        if (mao) Fres -= Math.sign(u) * Math.min(V.mu * c.m * g * .35, Math.abs(u) * c.m / h * .5);
+        var ax, az, alpha = 0;
+        if (Math.abs(u) > 2) {
+          var Nf = c.m * g * V.b / L, Nr = c.m * g * V.a / L, su = Math.abs(u);
+          var af = Math.atan((vl + V.a * c.w) / su) - c.delta * Math.sign(u), ar = Math.atan((vl - V.b * c.w) / su);
+          var gr = mao ? .32 : 1 - .45 * Math.min(1, Math.pow(Math.abs(Ft) / (V.mu * Nr * 1.6), 2));   // tração alta tira aderência da traseira
+          var Ff = -V.mu * Nf * Math.tanh(V.Cf * af / (V.mu * Nf)), Fr = -V.mu * Nr * gr * Math.tanh(V.Cr * ar / (V.mu * Nr * gr));
+          var Fx = Ft + Fres - Ff * Math.sin(c.delta), Fy = Ff * Math.cos(c.delta) + Fr;
+          ax = (Fx * cs - Fy * sn) / c.m; az = (Fx * sn + Fy * cs) / c.m;
+          c.vx += ax * h; c.vz += az * h; c.w += (V.a * Ff * Math.cos(c.delta) - V.b * Fr) / c.I * h;
+          alpha = ar; c.acL = Fx / c.m; c.acT = Fy / c.m;
+        } else {   // baixa velocidade: cinemático (manobra sem derrapar)
+          var nu = u + (Ft + Fres) / c.m * h;
+          if (!acel && Math.abs(nu) < .25) nu = 0;
+          vl *= Math.exp(-h * 12); c.w = nu * Math.tan(c.delta) / L;
+          if (c.encostado && acel && giro && Math.abs(nu) < 1.5) c.w = giro * acel * .9;
+          c.vx = nu * cs - vl * sn; c.vz = nu * sn + vl * cs; c.acL = (Ft + Fres) / c.m; c.acT = nu * c.w;
         }
+        c.ang += c.w * h; c.x += c.vx * h; c.z += c.vz * h;
+        impactoMax = Math.max(impactoMax, colidirVanQuadras(h));
       }
-      o.x = Math.max(RAIO, Math.min(LARG - RAIO, o.x)); o.z = Math.max(RAIO, Math.min(PROF - RAIO, o.z));
-      o.encostado = tocou;
+      c.u = c.vx * Math.cos(c.ang) + c.vz * Math.sin(c.ang); c.deriva = alpha;
+      // suspensão (só visual): arfagem e rolagem com mola
+      var alvoA = Math.max(-.07, Math.min(.07, c.acL * .007)), alvoR = Math.max(-.08, Math.min(.08, -c.acT * .009));
+      c.va += ((alvoA - c.arf) * 60 - c.va * 9) * dt; c.arf += c.va * dt;
+      c.vr += ((alvoR - c.rol) * 70 - c.vr * 9) * dt; c.rol += c.vr * dt;
+      c.giro += c.u * dt / .4;
+      return impactoMax;
+    }
+    // pontos do contorno da van (frente, traseira, laterais) contra o retângulo de cada quadra
+    function colidirVanQuadras(h) {
+      var c = carro, cs = Math.cos(c.ang), sn = Math.sin(c.ang), pior = 0, toque = false;
+      var pts = [[V.mHL, V.mHW], [V.mHL, -V.mHW], [-V.mHL, V.mHW], [-V.mHL, -V.mHW], [V.mHL, 0], [-V.mHL, 0], [0, V.mHW], [0, -V.mHW], [1.3, V.mHW], [1.3, -V.mHW], [-1.3, V.mHW], [-1.3, -V.mHW]];
+      for (var i = 0; i < pts.length; i++) {
+        var rx = cs * pts[i][0] - sn * pts[i][1], rz = sn * pts[i][0] + cs * pts[i][1], px = c.x + rx, pz = c.z + rz;
+        var q = quadraEm(px, pz); if (!q) continue;
+        var e = [px - q[0], q[2] - px, pz - q[1], q[3] - pz], m = Math.min.apply(null, e), k = e.indexOf(m);
+        var nx = k === 0 ? -1 : k === 1 ? 1 : 0, nz = k === 2 ? -1 : k === 3 ? 1 : 0;
+        pior = Math.max(pior, impulso(rx, rz, nx, nz, m + .01)); toque = true;
+      }
+      // quinas das quadras entrando na lateral da van
+      var bx0 = Math.floor((c.x - RUA - 4) / BLOCO), bx1 = Math.floor((c.x - RUA + 4) / BLOCO), bz0 = Math.floor((c.z - RUA - 4) / BLOCO), bz1 = Math.floor((c.z - RUA + 4) / BLOCO);
+      for (var bx = bx0; bx <= bx1; bx++) for (var bz = bz0; bz <= bz1; bz++) {
+        if (bx < 0 || bz < 0 || bx >= NX || bz >= NY) continue;
+        var x0 = RUA + bx * BLOCO, z0 = RUA + bz * BLOCO;
+        [[x0, z0], [x0 + INTER, z0], [x0, z0 + INTER], [x0 + INTER, z0 + INTER]].forEach(function (q) {
+          var dx = q[0] - c.x, dz = q[1] - c.z, lx = dx * cs + dz * sn, lz = -dx * sn + dz * cs;
+          if (Math.abs(lx) >= V.mHL || Math.abs(lz) >= V.mHW) return;
+          var px = V.mHL - Math.abs(lx), pz = V.mHW - Math.abs(lz), nx, nz, d;
+          if (px < pz) { var sx = -Math.sign(lx); nx = cs * sx; nz = sn * sx; d = px; } else { var sz = -Math.sign(lz); nx = -sn * sz; nz = cs * sz; d = pz; }
+          pior = Math.max(pior, impulso(dx, dz, nx, nz, d + .01)); toque = true;
+        });
+      }
+      c.x = Math.max(2, Math.min(LARG - 2, c.x)); c.z = Math.max(2, Math.min(PROF - 2, c.z));
+      c.encostado = toque ? .4 : Math.max(0, (c.encostado || 0) - h);
+      return pior;
+    }
+    function quadraEm(x, z) {
+      var bx = Math.floor((x - RUA) / BLOCO), bz = Math.floor((z - RUA) / BLOCO);
+      if (bx < 0 || bz < 0 || bx >= NX || bz >= NY) return null;
+      var x0 = RUA + bx * BLOCO, z0 = RUA + bz * BLOCO;
+      if (x < x0 || x > x0 + INTER || z < z0 || z > z0 + INTER) return null;
+      return [x0, z0, x0 + INTER, z0 + INTER];
+    }
+    function impulso(rx, rz, nx, nz, prof) {   // contato no ponto r (relativo ao centro), normal n apontando para fora da parede
+      var c = carro; c.x += nx * prof; c.z += nz * prof;
+      var vrx = c.vx - c.w * rz, vrz = c.vz + c.w * rx, vn = vrx * nx + vrz * nz;
+      if (vn >= 0) return 0;
+      var rn = rx * nz - rz * nx, e = .28, j = -(1 + e) * vn / (1 / c.m + rn * rn / c.I);
+      c.vx += j * nx / c.m; c.vz += j * nz / c.m; c.w += rn * j / c.I;
+      var tx = -nz, tz = nx, vt = vrx * tx + vrz * tz, rt = rx * tz - rz * tx, jt = -vt / (1 / c.m + rt * rt / c.I); jt = Math.max(-.35 * j, Math.min(.35 * j, jt));
+      c.vx += jt * tx / c.m; c.vz += jt * tz / c.m; c.w += rt * jt / c.I;
+      return -vn;
+    }
+    // trânsito x van: 3 círculos em cada veículo, impulso com massa e giro dos dois
+    function colidirTransito(t, ativo) {
+      var c = carro, cs = Math.cos(c.ang), sn = Math.sin(c.ang), ct = Math.cos(t.ang), st = Math.sin(t.ang), bateu = 0;
+      if (Math.abs(t.x - c.x) > 9 || Math.abs(t.z - c.z) > 9 || t.fantasma) return 0;
+      for (var i = -1; i <= 1; i++) for (var j = -1; j <= 1; j++) {
+        var ax = c.x + cs * i * 1.6, az = c.z + sn * i * 1.6, bx = t.x + ct * j * t.meio, bz = t.z + st * j * t.meio;
+        var dx = ax - bx, dz = az - bz, d = Math.hypot(dx, dz), R = 1.1 + t.raio;
+        if (d >= R || d < 1e-4) continue;
+        var nx = dx / d, nz = dz / d, p = R - d, mt = t.m, mc = c.m;
+        c.x += nx * p * mt / (mt + mc); c.z += nz * p * mt / (mt + mc);
+        if (!t.solto) { t.solto = 4; t.w = 0; }
+        t.x -= nx * p * mc / (mt + mc); t.z -= nz * p * mc / (mt + mc);
+        var rax = ax - c.x, raz = az - c.z, rbx = bx - t.x, rbz = bz - t.z;
+        var vax = c.vx - c.w * raz, vaz = c.vz + c.w * rax, vbx = t.vx - t.w * rbz, vbz = t.vz + t.w * rbx;
+        var vn = (vax - vbx) * nx + (vaz - vbz) * nz; if (vn >= 0) continue;
+        var ra = rax * nz - raz * nx, rb = rbx * nz - rbz * nx, e = .3;
+        var J = -(1 + e) * vn / (1 / mc + 1 / mt + ra * ra / c.I + rb * rb / t.I);
+        c.vx += J * nx / mc; c.vz += J * nz / mc; c.w += ra * J / c.I;
+        t.vx -= J * nx / mt; t.vz -= J * nz / mt; t.w -= rb * J / t.I;
+        bateu = Math.max(bateu, -vn);
+      }
       return bateu;
     }
-    function dentroDeQuadra(x, z, folga) {
-      var bx = Math.floor((x - RUA) / BLOCO), bz = Math.floor((z - RUA) / BLOCO);
-      if (bx < 0 || bz < 0 || bx >= NX || bz >= NY) return false;
-      var lx = x - RUA - bx * BLOCO, lz = z - RUA - bz * BLOCO;
-      return lx > folga && lx < INTER - folga && lz > folga && lz < INTER - folga;
-    }
 
-    var RAIO_DOCA = 9, VEL_DOCA = 12;   // ~43 km/h
+    var RAIO_DOCA = 9, VEL_DOCA = 12;
     function passo(dt) {
       var ativo = fase === "jogo";
       if (ativo) { tempo -= dt; if (pedido.carregado) pedido.restante -= dt; if (tempo <= 0) { tempo = 0; fimDeJogo(); ativo = false; } }
-      var acel = ativo ? (teclas.acel ? 1 : 0) - (teclas.re ? 1 : 0) : 0;
-      if (acel > 0) carro.v += (carro.v < 0 ? 30 : 11 - carro.v * .12) * dt;
-      else if (acel < 0) carro.v -= (carro.v > 0 ? 32 : 9) * dt;
-      else carro.v *= Math.pow(0.5, dt);
-      carro.v = Math.max(-10, Math.min(32, carro.v));
-      var giro = ativo ? (teclas.dir ? 1 : 0) - (teclas.esq ? 1 : 0) : 0;
-      carro.esterco += (giro - carro.esterco) * Math.min(1, dt * 7);
-      var vEf = Math.abs(carro.v) < 4 && acel ? 4 * acel : carro.v;
-      var fator = Math.max(-1, Math.min(1, vEf / 5)) * (1 - Math.min(.5, Math.abs(carro.v) / 55));
-      carro.ang += carro.esterco * 1.9 * fator * dt;
-      carro.x += Math.cos(carro.ang) * carro.v * dt; carro.z += Math.sin(carro.ang) * carro.v * dt;
-      var impacto = resolverQuadras(carro);
-      if (impacto > 7 && ativo) { dano(Math.min(25, impacto * 1.3), "Bateu no meio-fio!"); tremor = .35; }
-      carro.giro += carro.v * dt / .4;
+      var impacto = fisicaVan(dt, ativo);
+      if (impacto > 6 && ativo) { dano(Math.min(25, impacto * 1.6), "Bateu!"); tremor = Math.min(.6, impacto * .04); }
+      var vel = Math.hypot(carro.vx, carro.vz);
+      // drift: derrapagem lateral da traseira em velocidade dá pontos
+      if (ativo && vel > 9 && Math.abs(carro.deriva) > .2) { drift += dt; if (drift > .4) pontos += Math.round(dt * 30); } else if (drift > 0) { if (drift > 1.2 && ativo) aviso("🔥 Drift de " + drift.toFixed(1) + "s", "#fb923c"); drift = 0; }
       // trânsito
       trafego.forEach(function (t) {
-        var alvoV = t.vbase;
-        trafego.forEach(function (o) {
-          if (o === t || o.horiz !== t.horiz || Math.abs((t.horiz ? o.z : o.x) - t.faixa) > 1) return;
-          var dist = (t.horiz ? o.x - t.x : o.z - t.z) * t.sentido;
-          if (dist > 0 && dist < 14) alvoV = Math.min(alvoV, Math.max(0, (dist - 8) * 2));
-        });
-        var dj = (t.horiz ? carro.x - t.x : carro.z - t.z) * t.sentido, lat = Math.abs(t.horiz ? carro.z - t.z : carro.x - t.x);
-        if (dj > 0 && dj < 15 && lat < 3.4 && !t.fantasma) alvoV = Math.min(alvoV, Math.max(0, (dj - 7) * 2));
-        t.espera = (t.v < 1 && dj > 0 && dj < 15 && lat < 3.4) ? (t.espera || 0) + dt : 0;
-        if (t.espera > 1.5) t.fantasma = 2.5;
-        if (t.fantasma) { t.fantasma -= dt; if (t.fantasma < 0) t.fantasma = 0; }
-        t.v += (alvoV - t.v) * Math.min(1, dt * 3);
-        if (t.horiz) { t.x += t.v * t.sentido * dt; if (t.x > LARG + 10) t.x = -10; if (t.x < -10) t.x = LARG + 10; }
-        else { t.z += t.v * t.sentido * dt; if (t.z > PROF + 10) t.z = -10; if (t.z < -10) t.z = PROF + 10; }
-        t.giro += t.v * dt / .4;
-        var dx = carro.x - t.x, dz = carro.z - t.z, d = Math.hypot(dx, dz), raio = t.tipo === "caminhao" ? 4.6 : 3.6;
-        if (d < raio && d > 0.01 && !t.fantasma) {
-          var p = (raio - d) / d; carro.x += dx * p; carro.z += dz * p;
-          var rel = Math.abs(carro.v - t.v * Math.cos(carro.ang - t.ang));
-          if (!t.bateu) { if (rel > 4 && ativo) { dano(Math.min(35, rel * 2), "Batida no trânsito!"); tremor = .45; } carro.v *= 0.4; t.bateu = 1; }
+        if (t.solto) {   // depois de uma batida: desliza com atrito até parar, depois volta ao trânsito longe dali
+          var sp = Math.hypot(t.vx, t.vz), dec = 7 * dt;
+          if (sp > dec) { t.vx -= t.vx / sp * dec; t.vz -= t.vz / sp * dec; } else { t.vx = 0; t.vz = 0; }
+          t.w *= Math.exp(-dt * 2.5); t.x += t.vx * dt; t.z += t.vz * dt; t.ang += t.w * dt;
+          var q = quadraEm(t.x, t.z); if (q) { var e = [t.x - q[0], q[2] - t.x, t.z - q[1], q[3] - t.z], m = Math.min.apply(null, e), k = e.indexOf(m); if (k === 0) { t.x = q[0]; t.vx = -Math.abs(t.vx) * .3; } else if (k === 1) { t.x = q[2]; t.vx = Math.abs(t.vx) * .3; } else if (k === 2) { t.z = q[1]; t.vz = -Math.abs(t.vz) * .3; } else { t.z = q[3]; t.vz = Math.abs(t.vz) * .3; } }
+          t.solto -= dt;
+          if (t.solto <= 0 && Math.hypot(t.x - carro.x, t.z - carro.z) > 40) posLivre(t); else if (t.solto <= 0) t.solto = .5;
+        } else {
+          var alvoV = t.vbase;
+          for (var i = 0; i < trafego.length; i++) {
+            var o = trafego[i]; if (o === t || o.solto || o.horiz !== t.horiz || Math.abs((t.horiz ? o.z : o.x) - t.faixa) > 1) continue;
+            var dist = (t.horiz ? o.x - t.x : o.z - t.z) * t.sentido; if (dist > 0 && dist < 16) alvoV = Math.min(alvoV, Math.max(0, (dist - 9) * 2));
+          }
+          trafego.forEach(function (o) { if (o.solto && Math.hypot(o.x - t.x, o.z - t.z) < 14) { var dd = (t.horiz ? o.x - t.x : o.z - t.z) * t.sentido; if (dd > 0) alvoV = Math.min(alvoV, Math.max(0, (dd - 8) * 2)); } });
+          var dj = (t.horiz ? carro.x - t.x : carro.z - t.z) * t.sentido, lat = Math.abs(t.horiz ? carro.z - t.z : carro.x - t.x);
+          if (dj > 0 && dj < 16 && lat < 3.4 && !t.fantasma) alvoV = Math.min(alvoV, Math.max(0, (dj - 8) * 2));
+          t.espera = (t.v < 1 && dj > 0 && dj < 16 && lat < 3.4) ? (t.espera || 0) + dt : 0;
+          if (t.espera > 1.5) t.fantasma = 2.5;
+          if (t.fantasma) { t.fantasma -= dt; if (t.fantasma < 0) t.fantasma = 0; }
+          t.v += (alvoV - t.v) * Math.min(1, dt * 3);
+          t.vx = (t.horiz ? t.v * t.sentido : 0); t.vz = (t.horiz ? 0 : t.v * t.sentido); t.w = 0;
+          if (t.horiz) { t.x += t.vx * dt; if (t.x > LARG + 10) t.x = -10; if (t.x < -10) t.x = LARG + 10; } else { t.z += t.vz * dt; if (t.z > PROF + 10) t.z = -10; if (t.z < -10) t.z = PROF + 10; }
         }
+        var bat = colidirTransito(t, ativo);
+        if (bat > 4 && ativo && !t.bateu) { t.bateu = 1; dano(Math.min(35, bat * 2.2), "Batida no trânsito!"); tremor = Math.min(.7, bat * .05); }
         if (t.bateu) { t.bateu -= dt; if (t.bateu < 0) t.bateu = 0; }
       });
       if (ativo) {
-        var alvo = pedido.carregado ? pedido.destino : RENOVA, dist = Math.hypot(carro.x - alvo.dx, carro.z - alvo.dz);
-        if (dist < RAIO_DOCA) {
-          if (Math.abs(carro.v) > VEL_DOCA) { if (!banner || banner.tipo !== "freie") { faixa("Freie para " + (pedido.carregado ? "entregar" : "carregar"), "abaixo de 40 km/h", "#facc15"); banner.tipo = "freie"; } }
+        var alvo = pedido.carregado ? pedido.destino : RENOVA, dist2 = Math.hypot(carro.x - alvo.dx, carro.z - alvo.dz);
+        if (dist2 < RAIO_DOCA) {
+          if (vel > VEL_DOCA) { if (!banner || banner.tipo !== "freie") { faixa("Freie para " + (pedido.carregado ? "entregar" : "carregar"), "abaixo de 40 km/h", "#facc15"); banner.tipo = "freie"; } }
           else if (!pedido.carregado) {
             pedido.carregado = true; pedido.restante = pedido.prazo; estourar(RENOVA.dx, RENOVA.dz, RENOVA.c);
             faixa("Carregado! Leve até a " + pedido.destino.nome, "📦 " + pedido.item + " • prazo " + pedido.prazo + "s", pedido.destino.cor);
@@ -27647,17 +27822,44 @@ async function descGravar() {
           }
         }
       }
+      // fumaça: escapamento (mais forte acelerando) e pneus (derrapando / freio de mão)
+      var cs = Math.cos(carro.ang), sn = Math.sin(carro.ang);
+      var taxa = 7 + (carro.acel > 0 ? 38 * Math.max(.3, 1 - vel / 30) : 0);
+      carro.acumF = (carro.acumF || 0) + taxa * dt;
+      while (carro.acumF > 1) {
+        carro.acumF--;
+        var ex = carro.x + cs * -2.65 - sn * -.62, ez = carro.z + sn * -2.65 + cs * -.62;
+        fumaca.push({ x: ex, y: .35, z: ez, vx: -cs * 1.4 + carro.vx * .25 + (Math.random() - .5) * .6, vy: .5 + Math.random() * .5, vz: -sn * 1.4 + carro.vz * .25 + (Math.random() - .5) * .6, vida: 1.6, max: 1.6, s0: .22, s1: 1.5, c: [.5, .5, .53], a: .32 });
+      }
+      var intens = (vel > 6 && Math.abs(carro.deriva) > .17) ? Math.min(1, (Math.abs(carro.deriva) - .12) * 3) : (teclas.mao && vel > 4 && fase === "jogo") ? .8 : (carro.acel > 0 && carro.u >= 0 && carro.u < 3.5 && !carro.encostado && fase === "jogo") ? .35 : 0;
+      carro.acumP = (carro.acumP || 0) + intens * 26 * dt;   // pneus cantando: fumaça branca
+      while (carro.acumP > 1) {
+        carro.acumP--;
+        for (var s = -1; s <= 1; s += 2) {
+          var px = carro.x + cs * -1.6 - sn * s * .95, pz = carro.z + sn * -1.6 + cs * s * .95;
+          fumaca.push({ x: px, y: .3, z: pz, vx: (Math.random() - .5) * 1.5, vy: .8 + Math.random() * .6, vz: (Math.random() - .5) * 1.5, vida: 1.4, max: 1.4, s0: .6, s1: 3.2, c: [.85, .85, .87], a: .26 });
+        }
+      }
+      for (var f = fumaca.length - 1; f >= 0; f--) { var p = fumaca[f]; p.vida -= dt; if (p.vida <= 0) { fumaca.splice(f, 1); continue; } p.x += p.vx * dt; p.y += p.vy * dt; p.z += p.vz * dt; p.vx *= Math.exp(-dt * 1.5); p.vz *= Math.exp(-dt * 1.5); }
+      if (fumaca.length > 500) fumaca.splice(0, fumaca.length - 500);
       mensagens.forEach(function (m) { m.vida -= dt; }); mensagens = mensagens.filter(function (m) { return m.vida > 0; });
       if (banner) { banner.vida -= dt; if (banner.vida <= 0) banner = null; }
       particulas.forEach(function (p) { p.x += p.vx * dt; p.y += p.vy * dt; p.z += p.vz * dt; p.vy -= 18 * dt; p.vida -= dt; p.r += dt * 6; if (p.y < .3) { p.y = .3; p.vy *= -.4; } });
       particulas = particulas.filter(function (p) { return p.vida > 0; });
       tremor = Math.max(0, tremor - dt);
-      // câmera de perseguição (não atravessa prédios)
-      var k = 1 - Math.exp(-dt * 4.5), da = carro.ang - cam.ang; while (da > Math.PI) da -= 2 * Math.PI; while (da < -Math.PI) da += 2 * Math.PI;
-      cam.ang += da * (1 - Math.exp(-dt * (carro.v < -1 ? 1 : 3.2)));
-      var dist2 = 10.5 + Math.max(0, carro.v) * .12, cx = carro.x - Math.cos(cam.ang) * dist2, cz = carro.z - Math.sin(cam.ang) * dist2;
-      for (var s = 1; s <= 10; s++) { var tx = carro.x + (cx - carro.x) * s / 10, tz = carro.z + (cz - carro.z) * s / 10; if (dentroDeQuadra(tx, tz, 2.5)) { cx = carro.x + (cx - carro.x) * (s - 1) / 10; cz = carro.z + (cz - carro.z) * (s - 1) / 10; break; } }
-      cam.x += (cx - cam.x) * k; cam.z += (cz - cam.z) * k; cam.y += (4.9 + Math.max(0, carro.v) * .05 - cam.y) * k;
+      // câmera de perseguição (segue um pouco a direção do movimento no drift; não atravessa prédios)
+      var k = 1 - Math.exp(-dt * 4.5), alvoAng = carro.ang;
+      if (vel > 6 && carro.u > 0) { var mv = Math.atan2(carro.vz, carro.vx), dd2 = mv - carro.ang; while (dd2 > Math.PI) dd2 -= 2 * Math.PI; while (dd2 < -Math.PI) dd2 += 2 * Math.PI; alvoAng = carro.ang + dd2 * .5; }
+      var da = alvoAng - cam.ang; while (da > Math.PI) da -= 2 * Math.PI; while (da < -Math.PI) da += 2 * Math.PI;
+      cam.ang += da * (1 - Math.exp(-dt * (carro.u < -1 ? 1 : 3.2)));
+      var dist3 = 10.5 + Math.max(0, carro.u) * .12, cx = carro.x - Math.cos(cam.ang) * dist3, cz = carro.z - Math.sin(cam.ang) * dist3;
+      for (var st = 1; st <= 10; st++) { var tx = carro.x + (cx - carro.x) * st / 10, tz = carro.z + (cz - carro.z) * st / 10; if (dentroDeQuadra(tx, tz, 2.5)) { cx = carro.x + (cx - carro.x) * (st - 1) / 10; cz = carro.z + (cz - carro.z) * (st - 1) / 10; break; } }
+      cam.x += (cx - cam.x) * k; cam.z += (cz - cam.z) * k; cam.y += (4.9 + Math.max(0, carro.u) * .05 - cam.y) * k;
+    }
+    function dentroDeQuadra(x, z, folga) {
+      var bx = Math.floor((x - RUA) / BLOCO), bz = Math.floor((z - RUA) / BLOCO);
+      var lx = x - RUA - bx * BLOCO, lz = z - RUA - bz * BLOCO;
+      return lx > folga && lx < INTER - folga && lz > folga && lz < INTER - folga;
     }
     function dano(q, txt) {
       if (!pedido.carregado) return;
@@ -27671,41 +27873,48 @@ async function descGravar() {
 
     // ---------- render ----------
     var LUZ = (function () { var v = [-0.62, 0.32, -0.45], l = Math.hypot(v[0], v[1], v[2]); return [v[0] / l, v[1] / l, v[2] / l]; })();
-    var COR_LUZ = [2.3, 1.25, .72], FOG = [.16, .1, .12], FOG_D = 1 / 380;
-    function desenharMundo(pr, sombra) {
-      // estático
-      ligarMalha(pr, estatico, sombra); gl.uniformMatrix4fv(pr.u.uMod, false, ID);
+    var COR_LUZ = [2.3, 1.25, .72], FOG = [.16, .1, .12], FOG_D = 1 / 390, DIST_MAX = 520;
+    var DBG = {};
+    function desenharMundo(pr, sombra, PL, centro, raio) {
+      gl.uniformMatrix4fv(pr.u.uMod, false, ID);
       if (!sombra) gl.uniform1f(pr.u.uUse, 0);
-      gl.drawArrays(gl.TRIANGLES, 0, estatico.qtd);
-      // veículos
-      function veic(o, mesh, rodas) {
-        if (!sombra && Math.hypot(o.x - cam.x, o.z - cam.z) > 330) return;
-        ligarMalha(pr, mesh, sombra); gl.uniformMatrix4fv(pr.u.uMod, false, modelo(o.x, 0, o.z, o.ang)); gl.drawArrays(gl.TRIANGLES, 0, mesh.qtd);
-        ligarMalha(pr, rodaMesh, sombra);
-        var c = Math.cos(o.ang), s = Math.sin(o.ang);
-        rodas.forEach(function (w) { gl.uniformMatrix4fv(pr.u.uMod, false, modelo(o.x + c * w[0] - s * w[1], .4, o.z + s * w[0] + c * w[1], o.ang + (w[2] || 0), 1, 1, 1, -o.giro)); gl.drawArrays(gl.TRIANGLES, 0, rodaMesh.qtd); });
+      var lista = DBG.semCidade ? [BASE] : [BASE].concat(CHUNKS);
+      for (var i = 0; i < lista.length; i++) {
+        var ch = lista[i];
+        if (i > 0) {
+          if (sombra) { if (Math.hypot(ch.c3[0] - centro[0], ch.c3[2] - centro[1]) > raio + ch.r) continue; }
+          else { if (Math.hypot(ch.c3[0] - cam.x, ch.c3[2] - cam.z) > DIST_MAX + ch.r || !visivel(PL, ch.c3, ch.r)) continue; }
+        }
+        ligarMalha(pr, ch, sombra); gl.drawArrays(gl.TRIANGLES, 0, ch.qtd);
       }
-      trafego.forEach(function (t) {
-        if (t.tipo === "caminhao") veic(t, t.mesh, [[2.4, 1.05], [2.4, -1.05], [-1.2, 1.1], [-1.2, -1.1], [-2.6, 1.1], [-2.6, -1.1]]);
-        else veic(t, t.mesh, [[1.4, .86], [1.4, -.86], [-1.4, .86], [-1.4, -.86]]);
+      if (!DBG.semTransito) trafego.forEach(function (t) {
+        if (sombra) { if (Math.hypot(t.x - centro[0], t.z - centro[1]) > raio) return; }
+        else if (Math.hypot(t.x - cam.x, t.z - cam.z) > 380 || !visivel(PL, [t.x, 1.5, t.z], 5)) return;
+        ligarMalha(pr, t.mesh, sombra); gl.uniformMatrix4fv(pr.u.uMod, false, modelo(t.x, 0, t.z, t.ang)); gl.drawArrays(gl.TRIANGLES, 0, t.mesh.qtd);
       });
-      var e = carro.esterco * .45; veic(carro, MESH.van, [[1.6, .95, e], [1.6, -.95, e], [-1.6, .95], [-1.6, -.95]]);
+      var van = vanDaSkin(), c = carro, cs = Math.cos(c.ang), sn = Math.sin(c.ang);
+      ligarMalha(pr, van, sombra); gl.uniformMatrix4fv(pr.u.uMod, false, modelo(c.x, .05, c.z, c.ang, c.arf, c.rol)); gl.drawArrays(gl.TRIANGLES, 0, van.qtd);
+      ligarMalha(pr, rodaMesh, sombra);
+      [[1.6, .95, c.delta], [1.6, -.95, c.delta], [-1.6, .95, 0], [-1.6, -.95, 0]].forEach(function (w) {
+        gl.uniformMatrix4fv(pr.u.uMod, false, modelo(c.x + cs * w[0] - sn * w[1], .4, c.z + sn * w[0] + cs * w[1], c.ang + w[2], -c.giro, 0)); gl.drawArrays(gl.TRIANGLES, 0, rodaMesh.qtd);
+      });
     }
     function desenhar() {
       var sx = tremor ? (Math.random() - .5) * tremor : 0, sy = tremor ? (Math.random() - .5) * tremor : 0;
       var olho = [cam.x + sx, cam.y + sy, cam.z], alvoCam = [carro.x + Math.cos(cam.ang) * 6, 1.8, carro.z + Math.sin(cam.ang) * 6];
       var FOV = 1.0, view = olhar(olho, alvoCam, [0, 1, 0]);
-      VP = mult(perspectiva(FOV, W / H, .4, 900), view);
-      // 1) sombra (luz ortográfica centrada no carro)
+      VP = mult(perspectiva(FOV, W / H, .4, 1000), view);
+      var PL = planos(VP);
+      // 1) sombra (só perto da van)
       var temSombra = qualidade >= 2;
-      var cxS = carro.x + Math.cos(carro.ang) * 30, czS = carro.z + Math.sin(carro.ang) * 30, R = 80;
+      var cxS = carro.x + Math.cos(cam.ang) * 35, czS = carro.z + Math.sin(cam.ang) * 35, R = 85;
       var SVP = mult(orto(-R, R, -R, R, 1, 700), olhar([cxS + LUZ[0] * 300, LUZ[1] * 300, czS + LUZ[2] * 300], [cxS, 0, czS], [0, 1, 0]));
       if (temSombra) {
         gl.bindFramebuffer(gl.FRAMEBUFFER, sombraFB); gl.viewport(0, 0, SOMBRA_RES, SOMBRA_RES);
         gl.clearColor(1, 1, 1, 1); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
         gl.useProgram(P.sombra.p); desligarAtributos(); gl.uniformMatrix4fv(P.sombra.u.uVP, false, SVP);
         gl.disable(gl.CULL_FACE);
-        desenharMundo(P.sombra, true);
+        desenharMundo(P.sombra, true, null, [cxS, czS], R * 1.25);
         gl.enable(gl.CULL_FACE);
         gl.bindFramebuffer(gl.FRAMEBUFFER, null);
       }
@@ -27726,31 +27935,46 @@ async function descGravar() {
       gl.uniformMatrix4fv(pr.u.uSVP, false, SVP); gl.uniform1f(pr.u.uTemSombra, temSombra ? 1 : 0); gl.uniform1f(pr.u.uPx, 1 / SOMBRA_RES);
       gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, sombraTex); gl.uniform1i(pr.u.uSombra, 0);
       gl.disable(gl.BLEND); gl.depthMask(true);
-      desenharMundo(pr, false);
-      // seta 3D sobre a van apontando para o destino + partículas
+      desenharMundo(pr, false, PL);
       var alvo = pedido && fase === "jogo" ? (pedido.carregado ? pedido.destino : RENOVA) : null;
       gl.uniform1f(pr.u.uUse, 1);
-      if (alvo) {
-        var angA = Math.atan2(alvo.dz - carro.z, alvo.dx - carro.x), bob = Math.sin(performance.now() / 300) * .18;
+      if (alvo) {   // seta 3D sobre a van
+        var angA = Math.atan2(alvo.dz - carro.z, alvo.dx - carro.x), bob = Math.sin(performance.now() / 300) * .15;
         ligarMalha(pr, setaMesh); gl.uniform4f(pr.u.uCol, alvo.c[0], alvo.c[1], alvo.c[2], .45); gl.uniform1f(pr.u.uMat, 0);
         gl.disable(gl.CULL_FACE);
-        gl.uniformMatrix4fv(pr.u.uMod, false, modelo(carro.x + Math.cos(carro.ang) * 1.2, 3.4 + bob, carro.z + Math.sin(carro.ang) * 1.2, angA, 1.25, 1.6, 1.25, -0.55)); gl.drawArrays(gl.TRIANGLES, 0, setaMesh.qtd);
+        gl.uniformMatrix4fv(pr.u.uMod, false, modelo(carro.x + Math.cos(carro.ang) * 1.2, 3.4 + bob, carro.z + Math.sin(carro.ang) * 1.2, angA, -.55, 0, .95, 1.4, .95)); gl.drawArrays(gl.TRIANGLES, 0, setaMesh.qtd);
         gl.enable(gl.CULL_FACE);
       }
       ligarMalha(pr, cubo); gl.uniform1f(pr.u.uMat, 0);
-      particulas.forEach(function (p) { gl.uniform4f(pr.u.uCol, p.cor[0], p.cor[1], p.cor[2], .3); gl.uniformMatrix4fv(pr.u.uMod, false, modelo(p.x, p.y, p.z, p.r, .35, .06, .25, p.r * .7)); gl.drawArrays(gl.TRIANGLES, 0, cubo.qtd); });
-      // feixe de luz no destino
-      if (alvo) {
+      particulas.forEach(function (p) { gl.uniform4f(pr.u.uCol, p.cor[0], p.cor[1], p.cor[2], .3); gl.uniformMatrix4fv(pr.u.uMod, false, modelo(p.x, p.y, p.z, p.r, p.r * .7, 0, .35, .06, .25)); gl.drawArrays(gl.TRIANGLES, 0, cubo.qtd); });
+      if (alvo) {   // feixe de luz no destino
         var fx = Math.min(1, Math.max(0, (Math.hypot(alvo.dx - cam.x, alvo.dz - cam.z) - 14) / 30)), pulso = (Math.sin(performance.now() / 250) + 1) / 2;
         if (fx > 0) {
           gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE); gl.depthMask(false);
           gl.uniform4f(pr.u.uCol, alvo.c[0], alvo.c[1], alvo.c[2], 0);
-          gl.uniform1f(pr.u.uAlpha, (.3 + pulso * .15) * fx); gl.uniformMatrix4fv(pr.u.uMod, false, modelo(alvo.dx, 60, alvo.dz, 0, 1.4, 120, 1.4)); gl.drawArrays(gl.TRIANGLES, 0, cubo.qtd);
-          gl.uniform1f(pr.u.uAlpha, .1 * fx); gl.uniformMatrix4fv(pr.u.uMod, false, modelo(alvo.dx, 60, alvo.dz, 0, 5, 120, 5)); gl.drawArrays(gl.TRIANGLES, 0, cubo.qtd);
+          gl.uniform1f(pr.u.uAlpha, (.3 + pulso * .15) * fx); gl.uniformMatrix4fv(pr.u.uMod, false, modelo(alvo.dx, 60, alvo.dz, 0, 0, 0, 1.4, 120, 1.4)); gl.drawArrays(gl.TRIANGLES, 0, cubo.qtd);
+          gl.uniform1f(pr.u.uAlpha, .1 * fx); gl.uniformMatrix4fv(pr.u.uMod, false, modelo(alvo.dx, 60, alvo.dz, 0, 0, 0, 5, 120, 5)); gl.drawArrays(gl.TRIANGLES, 0, cubo.qtd);
           gl.uniform1f(pr.u.uAlpha, 1); gl.depthMask(true); gl.disable(gl.BLEND);
         }
       }
-      // 4) brilhos (postes, faróis, docas) — aditivos
+      // 4) fumaça (mistura normal) e brilhos (aditivo)
+      var pb = P.brilho; gl.useProgram(pb.p); desligarAtributos();
+      gl.uniformMatrix4fv(pb.u.uVP, false, VP); gl.uniform3fv(pb.u.uR, r); gl.uniform3fv(pb.u.uU, up); gl.uniform3fv(pb.u.uCam, olho); gl.uniform1f(pb.u.uFogD, FOG_D);
+      gl.enable(gl.BLEND); gl.depthMask(false); gl.disable(gl.CULL_FACE);
+      function desenharLista(bb) {
+        gl.bindBuffer(gl.ARRAY_BUFFER, bb.buf);
+        var st = 44; gl.enableVertexAttribArray(pb.a.aC3); gl.vertexAttribPointer(pb.a.aC3, 3, gl.FLOAT, false, st, 0);
+        gl.enableVertexAttribArray(pb.a.aK); gl.vertexAttribPointer(pb.a.aK, 2, gl.FLOAT, false, st, 12);
+        gl.enableVertexAttribArray(pb.a.aCor); gl.vertexAttribPointer(pb.a.aCor, 4, gl.FLOAT, false, st, 20);
+        gl.enableVertexAttribArray(pb.a.aS); gl.vertexAttribPointer(pb.a.aS, 1, gl.FLOAT, false, st, 36);
+        gl.enableVertexAttribArray(pb.a.aF); gl.vertexAttribPointer(pb.a.aF, 1, gl.FLOAT, false, st, 40);
+        gl.drawArrays(gl.TRIANGLES, 0, bb.qtd);
+      }
+      if (fumaca.length) {
+        var lf = fumaca.map(function (p) { var t = 1 - p.vida / p.max, dc = Math.hypot(p.x - olho[0], p.y - olho[1], p.z - olho[2]); return { x: p.x, y: p.y, z: p.z, s: p.s0 + (p.s1 - p.s0) * Math.sqrt(t), c: p.c, a: p.a * (1 - t) * Math.min(1, t * 8) * Math.min(1, Math.max(0, (dc - 2.5) / 4)), f: 0 }; });
+        gl.bindBuffer(gl.ARRAY_BUFFER, fumacaBuf.buf); var dfm = dadosBrilhos(lf); gl.bufferData(gl.ARRAY_BUFFER, dfm, gl.DYNAMIC_DRAW); fumacaBuf.qtd = dfm.length / 11;
+        gl.uniform1f(pb.u.uFum, 1); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA); desenharLista(fumacaBuf);
+      }
       var din = [];
       function farois(o, fr, lat, alt, comprimento) {
         var c = Math.cos(o.ang), s = Math.sin(o.ang);
@@ -27762,25 +27986,13 @@ async function descGravar() {
       }
       trafego.forEach(function (t) { if (Math.hypot(t.x - cam.x, t.z - cam.z) < 260) farois(t, t.tipo === "caminhao" ? 3.35 : 2.27, t.tipo === "caminhao" ? .8 : .62, t.tipo === "caminhao" ? 1.0 : .72, 5); });
       farois(carro, 2.55, .72, 1.0, 7);
+      if (carro.u < -.5 || teclas.re) [.88, -.88].forEach(function (l) { brilho(din, carro.x - Math.cos(carro.ang) * 2.55 - Math.sin(carro.ang) * l, 1.25, carro.z - Math.sin(carro.ang) * 2.55 + Math.cos(carro.ang) * l, 1.2, [1, .12, .08], .9); });
       var pisca = Math.floor(performance.now() / 180) % 2;
-      brilho(din, carro.x - Math.cos(carro.ang) * .9, 2.45, carro.z - Math.sin(carro.ang) * .9, 2.2, pisca ? [1, .15, .1] : [.2, .4, 1], .9);
-      EMPRESAS.forEach(function (e) {
-        var eh = e === alvo, pul = (Math.sin(performance.now() / 260) + 1) / 2;
-        brilho(din, e.dx, .06, e.dz, eh ? RAIO_DOCA + pul * 2 : 6, e.c, eh ? .8 : .25, true);
-      });
+      brilho(din, carro.x + Math.cos(carro.ang) * .55, 2.45, carro.z + Math.sin(carro.ang) * .55, 2.2, pisca ? [1, .15, .1] : [.2, .4, 1], .9);
+      EMPRESAS.forEach(function (e) { var eh = e === alvo, pul = (Math.sin(performance.now() / 260) + 1) / 2; brilho(din, e.dx, .06, e.dz, eh ? RAIO_DOCA + pul * 2 : 6, e.c, eh ? .8 : .25, true); });
       gl.bindBuffer(gl.ARRAY_BUFFER, brilhoDin.buf); var dd = dadosBrilhos(din); gl.bufferData(gl.ARRAY_BUFFER, dd, gl.DYNAMIC_DRAW); brilhoDin.qtd = dd.length / 11;
-      var pb = P.brilho; gl.useProgram(pb.p); desligarAtributos();
-      gl.uniformMatrix4fv(pb.u.uVP, false, VP); gl.uniform3fv(pb.u.uR, r); gl.uniform3fv(pb.u.uU, up); gl.uniform3fv(pb.u.uCam, olho); gl.uniform1f(pb.u.uFogD, FOG_D);
-      gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE); gl.depthMask(false); gl.disable(gl.CULL_FACE);
-      [brilhoFixo, brilhoDin].forEach(function (bb) {
-        gl.bindBuffer(gl.ARRAY_BUFFER, bb.buf);
-        var st = 44; gl.enableVertexAttribArray(pb.a.aC3); gl.vertexAttribPointer(pb.a.aC3, 3, gl.FLOAT, false, st, 0);
-        gl.enableVertexAttribArray(pb.a.aK); gl.vertexAttribPointer(pb.a.aK, 2, gl.FLOAT, false, st, 12);
-        gl.enableVertexAttribArray(pb.a.aCor); gl.vertexAttribPointer(pb.a.aCor, 4, gl.FLOAT, false, st, 20);
-        gl.enableVertexAttribArray(pb.a.aS); gl.vertexAttribPointer(pb.a.aS, 1, gl.FLOAT, false, st, 36);
-        gl.enableVertexAttribArray(pb.a.aF); gl.vertexAttribPointer(pb.a.aF, 1, gl.FLOAT, false, st, 40);
-        gl.drawArrays(gl.TRIANGLES, 0, bb.qtd);
-      });
+      gl.uniform1f(pb.u.uFum, 0); gl.blendFunc(gl.ONE, gl.ONE);
+      if (!DBG.semBrilho) { desenharLista(brilhoFixo); desenharLista(brilhoDin); }
       gl.depthMask(true); gl.disable(gl.BLEND); gl.enable(gl.CULL_FACE); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
       desligarAtributos();
     }
@@ -27828,8 +28040,10 @@ async function descGravar() {
       hx.fillStyle = alvo.cor; hx.font = "800 17px Sora, sans-serif"; hx.fillText(Math.round(dist) + " m", W / 2, 42);
       // velocímetro
       painel(16, H - 78, 128, 62); hx.textAlign = "left";
-      hx.fillStyle = "#fff"; hx.font = "800 28px Sora, sans-serif"; hx.fillText(Math.round(Math.abs(carro.v) * 3.6), 32, H - 38);
+      hx.fillStyle = "#fff"; hx.font = "800 28px Sora, sans-serif"; hx.fillText(Math.round(Math.hypot(carro.vx, carro.vz) * 3.6), 32, H - 38);
       hx.fillStyle = "#94a3b8"; hx.font = "600 11px Sora, sans-serif"; hx.fillText("km/h", 32, H - 23);
+      if (drift > .4) { hx.textAlign = "center"; hx.font = "800 26px Sora, sans-serif"; hx.fillStyle = "#fb923c"; hx.fillText("DRIFT " + drift.toFixed(1) + "s", W / 2, 100); }
+      hx.textAlign = "left"; hx.fillStyle = "rgba(203,213,225,.55)"; hx.font = "500 11px Sora, sans-serif"; hx.fillText("ESPAÇO: freio de mão (drift)", 156, H - 24);
       // minimapa (gira com a van: pra cima = frente)
       var R = 92, mx = W - R - 24, my = H - R - 24, s = .36;
       hx.save(); hx.beginPath(); hx.arc(mx, my, R, 0, 6.28); hx.fillStyle = "rgba(8,14,28,.82)"; hx.fill(); hx.clip();
@@ -27869,41 +28083,64 @@ async function descGravar() {
     var tela = document.getElementById("jeTela");
     function mostrarTela(html) { tela.innerHTML = html; tela.style.display = "flex"; var bt = tela.querySelector(".je-btn"); if (bt) { bt.onclick = iniciar; setTimeout(function () { bt.focus(); }, 50); } }
     function esconderTela() { tela.style.display = "none"; }
+    function opcoesHTML() {
+      var sk = '<div class="je-op"><span>Skin da van</span><div class="je-skins">' + SKINS.map(function (k) {
+        var livre = recorde >= k.req, c = k.corpo, cor = "rgb(" + Math.round(c[0] * 255) + "," + Math.round(c[1] * 255) + "," + Math.round(c[2] * 255) + ")";
+        return '<button type="button" class="je-skin' + (k.id === skinAtual ? ' on' : '') + '" data-skin="' + k.id + '"' + (livre ? '' : ' disabled') + ' title="' + k.nome + (livre ? '' : ' — faça ' + k.req + ' pts para liberar') + '">' +
+          '<i style="background:linear-gradient(180deg,' + cor + ' 0 55%,' + k.faixa + ' 55% 70%,' + cor + ' 70%)"></i><b>' + k.nome + '</b>' + (livre ? '' : '<small>🔒 ' + k.req + ' pts</small>') + '</button>';
+      }).join("") + '</div></div>';
+      var q = '<div class="je-op"><span>Gráficos</span><div class="je-qual">' + [[3, "Alto"], [2, "Médio"], [1, "Leve"]].map(function (o) {
+        return '<button type="button" data-q="' + o[0] + '" class="' + (qualidade === o[0] ? 'on' : '') + '">' + o[1] + '</button>'; }).join("") + '</div></div>';
+      return sk + q;
+    }
+    function ligarOpcoes() {
+      tela.querySelectorAll("[data-skin]").forEach(function (b) { b.onclick = function () { skinAtual = b.getAttribute("data-skin"); try { localStorage.setItem("je_skin", skinAtual); } catch (e) {} tela.querySelectorAll("[data-skin]").forEach(function (x) { x.classList.toggle("on", x === b); }); }; });
+      tela.querySelectorAll("[data-q]").forEach(function (b) { b.onclick = function () { mudarQualidade(+b.getAttribute("data-q")); tela.querySelectorAll("[data-q]").forEach(function (x) { x.classList.toggle("on", x === b); }); }; });
+    }
+    function mudarQualidade(q) {
+      qualidade = q; try { localStorage.setItem("je_qualidade", String(q)); } catch (e) {}
+      if (q >= 2) criarSombra(q === 3 ? 2048 : 1024);
+      medFps = []; ajustar();
+    }
     function telaInicial() {
       fase = "menu";
       mostrarTela('<h3>Entregas Renova</h3><p>Sua van sai do centro de distribuição da <b style="color:#22d3ee">RENOVA</b> já carregada. Leve o equipamento até a empresa do grupo indicada, ' +
-        'pare na doca iluminada e volte à Renova para buscar o próximo. Prazo e carga intacta valem mais pontos; cada entrega dá <b>+25 segundos</b>.</p>' +
-        '<p><kbd>↑</kbd> <kbd>↓</kbd> <kbd>←</kbd> <kbd>→</kbd> ou <kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd> • siga a seta sobre a van, o feixe de luz e o mapa</p>' +
+        'pare na doca iluminada e volte à Renova para buscar o próximo. A cidade muda a cada partida. Prazo, carga intacta e drift valem pontos; cada entrega dá <b>+25 segundos</b>.</p>' +
+        '<p><kbd>↑</kbd> <kbd>↓</kbd> <kbd>←</kbd> <kbd>→</kbd> ou <kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd> • <kbd>Espaço</kbd> freio de mão • siga a seta sobre a van e o mapa</p>' +
+        opcoesHTML() +
         (recorde ? '<p>Recorde neste computador: <b style="color:#facc15">' + recorde + ' pts</b></p>' : '') +
         '<button class="je-btn" type="button">Começar</button>');
+      ligarOpcoes();
     }
     function fimDeJogo() {
-      fase = "fim"; carro.v = 0;
+      fase = "fim";
       var novo = pontos > recorde; if (novo) { recorde = pontos; try { localStorage.setItem("je_recorde", String(recorde)); } catch (e) {} }
       mostrarTela('<h3>' + (novo ? "🏆 Novo recorde!" : "Fim do expediente") + '</h3><p><b style="font-size:30px;color:#facc15">' + pontos + ' pts</b><br>' + entregas + ' entrega(s) feitas' +
-        (novo ? "" : '<br>Recorde: ' + recorde + ' pts') + '</p><button class="je-btn" type="button">Jogar de novo</button>');
+        (novo ? "" : '<br>Recorde: ' + recorde + ' pts') + '</p>' + opcoesHTML() + '<button class="je-btn" type="button">Jogar de novo (cidade nova)</button>');
+      ligarOpcoes();
     }
 
     // ---------- laço ----------
     function quadro(t) {
       if (!rodando) return;
       var bruto = (t - (ultimo || t)) / 1000, dt = Math.min(0.05, bruto); ultimo = t;
-      if (fase === "menu") { cam.ang += dt * .1; carro.ang = cam.ang; }
+      if (fase === "menu") { cam.ang += dt * .1; carro.ang = cam.ang; carro.vx = carro.vz = carro.w = 0; }
       passo(dt); desenhar(); hud();
       // qualidade automática: se o computador não aguentar, desliga a sombra
       if (bruto > 0) { medFps.push(bruto); if (medFps.length > 90) medFps.shift(); }
-      if (qualidade === 2 && medFps.length === 90) { var m = medFps.reduce(function (a, b) { return a + b; }, 0) / 90; if (m > 1 / 28) { qualidade = 1; dpr = 1; ajustar(); } }
+      if (qualidade > 1 && medFps.length === 90 && fase === "jogo") { var m = medFps.reduce(function (a, b) { return a + b; }, 0) / 90; if (m > 1 / 28) { mudarQualidade(qualidade - 1); aviso("Gráficos reduzidos para manter a fluidez", "#94a3b8"); } }
       raf = requestAnimationFrame(quadro);
     }
     function ajustar() {
-      var r = cvGL.getBoundingClientRect(); if (qualidade === 2) dpr = Math.min(1.75, window.devicePixelRatio || 1);
+      var r = cvGL.getBoundingClientRect(); dpr = Math.min(qualidade === 3 ? 1.5 : qualidade === 2 ? 1.2 : .9, window.devicePixelRatio || 1);
       W = r.width; H = r.height;
       cvGL.width = Math.round(W * dpr); cvGL.height = Math.round(H * dpr); cvH.width = cvGL.width; cvH.height = cvGL.height;
     }
-    var MAPA = { ArrowUp: "acel", KeyW: "acel", ArrowDown: "re", KeyS: "re", ArrowLeft: "esq", KeyA: "esq", ArrowRight: "dir", KeyD: "dir" };
+    var MAPA = { ArrowUp: "acel", KeyW: "acel", ArrowDown: "re", KeyS: "re", ArrowLeft: "esq", KeyA: "esq", ArrowRight: "dir", KeyD: "dir", Space: "mao" };
     function tecla(e, v) {
       if (!rodando) return;
       if (e.code === "Escape" && v) { fecharJogoEntregas(); return; }
+      if (e.code === "Space" && fase !== "jogo") return;
       var k = MAPA[e.code]; if (!k) return;
       teclas[k] = v; e.preventDefault(); e.stopPropagation();
     }
@@ -27926,7 +28163,7 @@ async function descGravar() {
         if (!glOk) { mostrarTela('<h3>Seu navegador não liberou o 3D</h3><p>Ative a aceleração de hardware nas configurações do Chrome e abra o jogo de novo.</p>'); return; }
       }
       rodando = true; teclas = {}; ultimo = 0; medFps = [];
-      ajustar(); resetarMundo(); novoPedido(true);
+      ajustar(); if (!CHUNKS.length) montarCidade((Math.random() * 1e9) | 0); resetarMundo(); novoPedido(true);
       telaInicial();
       raf = requestAnimationFrame(quadro);
     };
@@ -27934,9 +28171,11 @@ async function descGravar() {
     window.abrirJogoEntregas._sim = function (k, seg) {
       if (fase !== "jogo") iniciar();
       teclas = k || {}; tempo = Math.max(tempo, 60); for (var i = 0; i < seg * 60; i++) passo(1 / 60); teclas = {};
-      return { x: carro.x, z: carro.z, v: carro.v, ang: carro.ang, carregado: pedido.carregado, integridade: pedido.integridade, destino: pedido.destino.nome, entregas: entregas, pontos: pontos };
+      return { x: carro.x, z: carro.z, v: Math.hypot(carro.vx, carro.vz), u: carro.u, w: carro.w, ang: carro.ang, carregado: pedido.carregado, integridade: pedido.integridade, destino: pedido.destino.nome, entregas: entregas, pontos: pontos };
     };
-    window.abrirJogoEntregas._ir = function (x, z, ang) { carro.x = x; carro.z = z; carro.ang = ang || 0; carro.v = 0; cam.ang = carro.ang; cam.x = x - Math.cos(carro.ang) * 10; cam.z = z - Math.sin(carro.ang) * 10; return { doca: [RENOVA.dx, RENOVA.dz], destino: [pedido.destino.dx, pedido.destino.dz] }; };
+    window.abrirJogoEntregas._ir = function (x, z, ang) { carro.x = x; carro.z = z; carro.ang = ang || 0; carro.vx = carro.vz = carro.w = 0; cam.ang = carro.ang; cam.x = x - Math.cos(carro.ang) * 10; cam.z = z - Math.sin(carro.ang) * 10; return { doca: [RENOVA.dx, RENOVA.dz], destino: [pedido.destino.dx, pedido.destino.dz] }; };
+    window.abrirJogoEntregas._dbg = DBG;
+    window.abrirJogoEntregas._stats = function () { var v = BASE.qtd; CHUNKS.forEach(function (c) { v += c.qtd; }); return { pedacos: CHUNKS.length, triangulos: Math.round(v / 3), luzes: brilhoFixo.qtd / 6, qualidade: qualidade }; };
     window.fecharJogoEntregas = function () {
       rodando = false; cancelAnimationFrame(raf); teclas = {};
       document.getElementById("jogoEntregas").classList.remove("aberto");
