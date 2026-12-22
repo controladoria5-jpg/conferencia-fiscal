@@ -27051,5 +27051,373 @@ async function descGravar() {
       if (l && window.MutationObserver) new MutationObserver(sinc).observe(l, { attributes: true, attributeFilter: ["class"] });
     })();
   </script>
+  <!-- ===================== JOGUINHO: ENTREGAS RENOVA ===================== -->
+  <style>
+    #tfBotaoJogo{
+      margin-top:34px; display:inline-flex; align-items:center; gap:10px; padding:11px 20px 11px 14px; border-radius:999px;
+      border:1px solid rgba(96,165,250,.45); background:rgba(15,30,60,.55); color:#dbeafe; cursor:pointer;
+      font:600 13px "Sora","Public Sans",sans-serif; letter-spacing:.04em; opacity:0;
+      box-shadow:0 0 0 0 rgba(59,130,246,.0); transition:background .2s, box-shadow .2s, transform .2s;
+    }
+    #hubSetores.tf-aberto #tfBotaoJogo{ animation:tfAparece .8s 1s forwards; }
+    #tfBotaoJogo:hover{ background:rgba(37,99,235,.35); box-shadow:0 0 22px rgba(59,130,246,.45); transform:translateY(-2px); }
+    #tfBotaoJogo:focus-visible{ outline:2px solid #93c5fd; outline-offset:3px; }
+    #tfBotaoJogo svg{ width:26px; height:26px; flex:none; }
+    #jogoEntregas{ position:fixed; inset:0; z-index:200; background:rgba(3,7,16,.92); display:none; align-items:center; justify-content:center; font-family:"Sora","Public Sans",sans-serif; color:#e2e8f0; }
+    #jogoEntregas.aberto{ display:flex; }
+    #jogoEntregas .je-caixa{ position:relative; width:min(1100px,96vw); height:min(700px,90vh); border-radius:18px; overflow:hidden; border:1px solid rgba(96,165,250,.35); box-shadow:0 20px 80px rgba(0,0,0,.6); background:#0a1424; }
+    #jogoEntregas canvas{ display:block; width:100%; height:100%; }
+    #jogoEntregas .je-fechar{ position:absolute; top:12px; right:12px; width:38px; height:38px; border-radius:10px; border:1px solid rgba(148,163,184,.35); background:rgba(15,23,42,.8); color:#e2e8f0; font-size:20px; cursor:pointer; z-index:3; }
+    #jogoEntregas .je-tela{ position:absolute; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center; text-align:center; gap:14px; background:rgba(5,11,24,.82); z-index:2; padding:24px; }
+    #jogoEntregas .je-tela h3{ margin:0; font-size:clamp(22px,3vw,34px); font-weight:800; color:#fff; }
+    #jogoEntregas .je-tela p{ margin:0; max-width:520px; line-height:1.55; color:#cbd5e1; font-size:14px; }
+    #jogoEntregas .je-tela kbd{ display:inline-block; padding:1px 7px; border-radius:5px; border:1px solid #475569; background:#1e293b; font-size:12px; color:#e2e8f0; }
+    #jogoEntregas .je-btn{ padding:12px 28px; border-radius:12px; border:0; background:#3b82f6; color:#fff; font:700 15px "Sora",sans-serif; cursor:pointer; }
+    #jogoEntregas .je-btn:hover{ background:#2563eb; }
+    #jogoEntregas .je-toque{ position:absolute; bottom:14px; left:0; right:0; display:none; justify-content:space-between; padding:0 16px; z-index:1; pointer-events:none; }
+    #jogoEntregas .je-toque div{ display:flex; gap:10px; }
+    #jogoEntregas .je-toque button{ pointer-events:auto; width:62px; height:62px; border-radius:16px; border:1px solid rgba(148,163,184,.4); background:rgba(15,23,42,.6); color:#e2e8f0; font-size:24px; touch-action:none; user-select:none; }
+    @media (pointer:coarse){ #jogoEntregas .je-toque{ display:flex; } }
+  </style>
+
+  <div id="jogoEntregas" role="dialog" aria-label="Jogo de entregas da Renova">
+    <div class="je-caixa">
+      <canvas id="jeCanvas"></canvas>
+      <button class="je-fechar" type="button" aria-label="Fechar jogo" onclick="fecharJogoEntregas()">×</button>
+      <div class="je-tela" id="jeTela"></div>
+      <div class="je-toque">
+        <div><button type="button" data-k="esq">◀</button><button type="button" data-k="dir">▶</button></div>
+        <div><button type="button" data-k="re">▼</button><button type="button" data-k="acel">▲</button></div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+  (function () {
+    // ---------- botão do controle no hub ----------
+    var hub = document.getElementById("hubSetores");
+    if (hub) {
+      var b = document.createElement("button");
+      b.id = "tfBotaoJogo"; b.type = "button"; b.title = "Jogo: Entregas Renova";
+      b.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="#60a5fa" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
+        '<path d="M6.5 8h11a4 4 0 0 1 3.9 3.1l.9 4.3a2.6 2.6 0 0 1-4.5 2.2L15.5 16h-7l-2.3 1.6a2.6 2.6 0 0 1-4.5-2.2l.9-4.3A4 4 0 0 1 6.5 8z"/>' +
+        '<path d="M7 11v3M5.5 12.5h3"/><circle cx="16" cy="11.6" r=".6" fill="#60a5fa"/><circle cx="17.8" cy="13.4" r=".6" fill="#60a5fa"/></svg>' +
+        '<span>ENTREGAS RENOVA</span>';
+      b.addEventListener("click", function () { abrirJogoEntregas(); });
+      var cartoes = document.getElementById("tfCartoes");
+      if (cartoes && cartoes.parentNode) cartoes.parentNode.insertBefore(b, cartoes.nextSibling); else hub.appendChild(b);
+    }
+
+    // ---------- mundo ----------
+    var BLOCO = 300, RUA = 92, NX = 7, NY = 5;            // quarteirões
+    var LARG = NX * BLOCO + RUA, ALT = NY * BLOCO + RUA;
+    var EMPRESAS = [
+      { nome: "RENOVA", cor: "#22d3ee", bx: 0, by: 2 },
+      { nome: "MEDIC", cor: "#60a5fa", bx: 3, by: 0 },
+      { nome: "ALPINE", cor: "#a78bfa", bx: 6, by: 0 },
+      { nome: "SALVADOR", cor: "#f472b6", bx: 1, by: 0 },
+      { nome: "DMF", cor: "#fb923c", bx: 5, by: 2 },
+      { nome: "DNA", cor: "#4ade80", bx: 3, by: 4 },
+      { nome: "AVANT", cor: "#facc15", bx: 6, by: 4 },
+      { nome: "NEOSURGICAL", cor: "#f87171", bx: 1, by: 4 },
+      { nome: "ORTHOPRIME", cor: "#2dd4bf", bx: 2, by: 2 },
+      { nome: "SURGILOG", cor: "#3b82f6", bx: 4, by: 1 },
+      { nome: "NEUROPHARMA", cor: "#e879f9", bx: 5, by: 3 },
+      { nome: "MEDFACTOR", cor: "#94a3b8", bx: 0, by: 0 }
+    ];
+    var EQUIPAMENTOS = ["Monitor multiparamétrico", "Kit de implantes ortopédicos", "Desfibrilador", "Bomba de infusão", "Caixa de stents",
+      "Placas e parafusos", "Oxímetro de pulso", "Kit de instrumental cirúrgico", "Ventilador pulmonar", "Eletrocardiógrafo", "Próteses de quadril"];
+    // doca: ponto na rua em frente ao prédio (lado de baixo do quarteirão)
+    EMPRESAS.forEach(function (e) {
+      e.x = RUA + e.bx * BLOCO; e.y = RUA + e.by * BLOCO; e.w = BLOCO - RUA; e.h = BLOCO - RUA;
+      e.dx = e.x + e.w / 2; e.dy = e.y + e.h + RUA / 2;
+    });
+    function empresaDoBloco(bx, by) { for (var i = 0; i < EMPRESAS.length; i++) if (EMPRESAS[i].bx === bx && EMPRESAS[i].by === by) return EMPRESAS[i]; return null; }
+    function naRua(x, y) {
+      if (x < 0 || y < 0 || x > LARG || y > ALT) return false;
+      return (x % BLOCO) < RUA || (y % BLOCO) < RUA;
+    }
+    // prédios genéricos e árvores (fixos, gerados uma vez)
+    var semente = 7; function rnd() { semente = (semente * 16807) % 2147483647; return (semente - 1) / 2147483646; }
+    var decor = [];
+    for (var bx = 0; bx < NX; bx++) for (var by = 0; by < NY; by++) {
+      if (empresaDoBloco(bx, by)) continue;
+      var x0 = RUA + bx * BLOCO, y0 = RUA + by * BLOCO, t = BLOCO - RUA;
+      var n = 2 + Math.floor(rnd() * 3);
+      for (var k = 0; k < n; k++) {
+        var w = 50 + rnd() * 70, h = 50 + rnd() * 70;
+        decor.push({ tipo: "predio", x: x0 + 10 + rnd() * (t - w - 20), y: y0 + 10 + rnd() * (t - h - 20), w: w, h: h, tom: 18 + Math.floor(rnd() * 14) });
+      }
+      for (k = 0; k < 4; k++) decor.push({ tipo: "arvore", x: x0 + 12 + rnd() * (t - 24), y: y0 + 12 + rnd() * (t - 24), r: 7 + rnd() * 6 });
+    }
+
+    // ---------- estado ----------
+    var cv, ctx, W = 0, H = 0, dpr = 1, rodando = false, raf = 0, ultimo = 0;
+    var teclas = {}, carro, trafego, pedido, pontos, entregas, tempo, combo, mensagens, particulas, recorde = 0, fase;
+    try { recorde = +localStorage.getItem("je_recorde") || 0; } catch (e) {}
+
+    function novoPedido() {
+      var destinos = EMPRESAS.filter(function (e) { return e.nome !== "RENOVA"; });
+      var d = destinos[Math.floor(Math.random() * destinos.length)];
+      var dist = Math.hypot(d.dx - EMPRESAS[0].dx, d.dy - EMPRESAS[0].dy);
+      pedido = { item: EQUIPAMENTOS[Math.floor(Math.random() * EQUIPAMENTOS.length)], destino: d, carregado: false, integridade: 100,
+        prazo: Math.round(12 + dist / 75), restante: 0 };
+      pedido.restante = pedido.prazo;
+      aviso("Novo pedido: " + pedido.item + " para " + d.nome + " — busque na RENOVA", "#22d3ee");
+    }
+    function aviso(t, cor) { mensagens.push({ t: t, cor: cor || "#e2e8f0", vida: 3.2 }); if (mensagens.length > 3) mensagens.shift(); }
+
+    function iniciar() {
+      var r = EMPRESAS[0];
+      carro = { x: r.dx + 60, y: r.dy, ang: 0, v: 0 };
+      trafego = [];
+      for (var i = 0; i < 14; i++) {
+        var horiz = i % 2 === 0, linha = Math.floor(Math.random() * (horiz ? NY + 1 : NX + 1));
+        var sentido = Math.random() < .5 ? 1 : -1, base = linha * BLOCO + RUA / 2 + (sentido > 0 ? 18 : -18) * (horiz ? 1 : -1);
+        trafego.push({ horiz: horiz, sentido: sentido, x: horiz ? Math.random() * LARG : base, y: horiz ? base : Math.random() * ALT,
+          v: 90 + Math.random() * 70, cor: ["#f87171", "#fbbf24", "#a3e635", "#e2e8f0", "#c084fc"][i % 5] });
+      }
+      pontos = 0; entregas = 0; tempo = 120; combo = 0; mensagens = []; particulas = [];
+      novoPedido();
+      fase = "jogo";
+      esconderTela();
+    }
+
+    // ---------- física ----------
+    function passo(dt) {
+      if (fase !== "jogo") return;
+      tempo -= dt; pedido.restante -= dt;
+      if (tempo <= 0) { tempo = 0; fimDeJogo(); return; }
+      var acel = (teclas.acel ? 420 : 0) - (teclas.re ? 300 : 0);
+      carro.v += acel * dt;
+      carro.v *= Math.pow(teclas.acel || teclas.re ? 0.55 : 0.25, dt);   // atrito
+      var vmax = 340; carro.v = Math.max(-140, Math.min(vmax, carro.v));
+      var giro = (teclas.dir ? 1 : 0) - (teclas.esq ? 1 : 0);
+      carro.ang += giro * dt * 2.8 * Math.max(-1, Math.min(1, carro.v / 120));
+      var nx = carro.x + Math.cos(carro.ang) * carro.v * dt, ny = carro.y + Math.sin(carro.ang) * carro.v * dt;
+      // bate nos prédios (fora da rua)
+      var ok = true;
+      for (var a = 0; a < 4; a++) {
+        var px = nx + Math.cos(carro.ang + a * Math.PI / 2 + .6) * 16, py = ny + Math.sin(carro.ang + a * Math.PI / 2 + .6) * 16;
+        if (!naRua(px, py)) { ok = false; break; }
+      }
+      if (ok) { carro.x = nx; carro.y = ny; }
+      else {
+        if (Math.abs(carro.v) > 150) dano(Math.abs(carro.v) / 25, "Bateu no meio-fio!");
+        carro.v *= -0.3;
+      }
+      // trânsito
+      trafego.forEach(function (c) {
+        if (c.horiz) { c.x += c.v * c.sentido * dt; if (c.x > LARG + 40) c.x = -40; if (c.x < -40) c.x = LARG + 40; }
+        else { c.y += c.v * c.sentido * dt; if (c.y > ALT + 40) c.y = -40; if (c.y < -40) c.y = ALT + 40; }
+        if (Math.hypot(c.x - carro.x, c.y - carro.y) < 30 && !c.bateu) {
+          c.bateu = 1.2; dano(18, "Batida no trânsito! Cuidado com o equipamento");
+          carro.v = -carro.v * 0.4; carro.x += (carro.x - c.x) * 0.4; carro.y += (carro.y - c.y) * 0.4;
+        }
+        if (c.bateu) { c.bateu -= dt; if (c.bateu <= 0) c.bateu = 0; }
+      });
+      // coleta / entrega
+      var r = EMPRESAS[0], d = pedido.destino;
+      if (!pedido.carregado && Math.hypot(carro.x - r.dx, carro.y - r.dy) < 46 && Math.abs(carro.v) < 120) {
+        pedido.carregado = true; aviso("📦 " + pedido.item + " carregado! Leve até " + d.nome, "#4ade80"); estourar(r.dx, r.dy, "#22d3ee");
+      }
+      if (pedido.carregado && Math.hypot(carro.x - d.dx, carro.y - d.dy) < 46 && Math.abs(carro.v) < 120) {
+        var bonusPrazo = Math.max(0, Math.round(pedido.restante * 10));
+        var ganho = Math.round((100 + bonusPrazo) * pedido.integridade / 100);
+        combo = pedido.restante > 0 ? combo + 1 : 0;
+        ganho += combo > 1 ? combo * 25 : 0;
+        pontos += ganho; entregas++; tempo += 20;
+        aviso("✅ Entregue na " + d.nome + "! +" + ganho + " pts (+20s)" + (combo > 1 ? " • combo x" + combo : ""), "#facc15");
+        estourar(d.dx, d.dy, d.cor);
+        novoPedido();
+      }
+      mensagens.forEach(function (m) { m.vida -= dt; }); mensagens = mensagens.filter(function (m) { return m.vida > 0; });
+      particulas.forEach(function (p) { p.x += p.vx * dt; p.y += p.vy * dt; p.vida -= dt; });
+      particulas = particulas.filter(function (p) { return p.vida > 0; });
+    }
+    function dano(q, txt) {
+      if (!pedido.carregado) return;
+      pedido.integridade = Math.max(0, pedido.integridade - q);
+      aviso("💥 " + txt + " (" + Math.round(pedido.integridade) + "%)", "#f87171");
+      if (pedido.integridade <= 0) { aviso("Equipamento danificado — volte à RENOVA para um novo pedido", "#f87171"); combo = 0; novoPedido(); }
+    }
+    function estourar(x, y, cor) {
+      for (var i = 0; i < 26; i++) { var a = Math.random() * 6.28, s = 60 + Math.random() * 160; particulas.push({ x: x, y: y, vx: Math.cos(a) * s, vy: Math.sin(a) * s, vida: .7 + Math.random() * .5, cor: cor }); }
+    }
+
+    // ---------- desenho ----------
+    function desenhar() {
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      var camX = Math.max(0, Math.min(LARG - W, carro.x - W / 2)), camY = Math.max(0, Math.min(ALT - H, carro.y - H / 2));
+      if (LARG < W) camX = (LARG - W) / 2; if (ALT < H) camY = (ALT - H) / 2;
+      ctx.fillStyle = "#07101f"; ctx.fillRect(0, 0, W, H);
+      ctx.save(); ctx.translate(-camX, -camY);
+      // asfalto
+      ctx.fillStyle = "#1b2433"; ctx.fillRect(0, 0, LARG, ALT);
+      // quarteirões
+      for (var bx = 0; bx < NX; bx++) for (var by = 0; by < NY; by++) {
+        var x0 = RUA + bx * BLOCO, y0 = RUA + by * BLOCO, t = BLOCO - RUA;
+        ctx.fillStyle = "#0f2a22"; ctx.fillRect(x0, y0, t, t);
+        ctx.strokeStyle = "#3b475a"; ctx.lineWidth = 4; ctx.strokeRect(x0 - 2, y0 - 2, t + 4, t + 4);
+      }
+      // faixas
+      ctx.strokeStyle = "rgba(250,204,21,.55)"; ctx.lineWidth = 2; ctx.setLineDash([18, 16]);
+      ctx.beginPath();
+      for (var i = 0; i <= NX; i++) { var xx = i * BLOCO + RUA / 2; ctx.moveTo(xx, 0); ctx.lineTo(xx, ALT); }
+      for (i = 0; i <= NY; i++) { var yy = i * BLOCO + RUA / 2; ctx.moveTo(0, yy); ctx.lineTo(LARG, yy); }
+      ctx.stroke(); ctx.setLineDash([]);
+      // decoração
+      decor.forEach(function (d) {
+        if (d.tipo === "predio") {
+          ctx.fillStyle = "rgba(0,0,0,.35)"; ctx.fillRect(d.x + 6, d.y + 6, d.w, d.h);
+          ctx.fillStyle = "hsl(220,22%," + d.tom + "%)"; ctx.fillRect(d.x, d.y, d.w, d.h);
+          ctx.fillStyle = "rgba(147,197,253,.18)";
+          for (var jx = d.x + 8; jx < d.x + d.w - 8; jx += 14) for (var jy = d.y + 8; jy < d.y + d.h - 8; jy += 14) ctx.fillRect(jx, jy, 6, 6);
+        } else { ctx.fillStyle = "#166534"; ctx.beginPath(); ctx.arc(d.x, d.y, d.r, 0, 6.28); ctx.fill(); ctx.fillStyle = "#22c55e33"; ctx.beginPath(); ctx.arc(d.x - 2, d.y - 2, d.r * .6, 0, 6.28); ctx.fill(); }
+      });
+      // empresas
+      var alvo = pedido.carregado ? pedido.destino : EMPRESAS[0];
+      var pulso = (Math.sin(performance.now() / 260) + 1) / 2;
+      EMPRESAS.forEach(function (e) {
+        var m = 18;
+        ctx.fillStyle = "rgba(0,0,0,.4)"; ctx.fillRect(e.x + m + 8, e.y + m + 8, e.w - 2 * m, e.h - 2 * m);
+        ctx.fillStyle = "#132038"; ctx.fillRect(e.x + m, e.y + m, e.w - 2 * m, e.h - 2 * m);
+        ctx.strokeStyle = e.cor; ctx.lineWidth = e === alvo ? 4 : 2; ctx.strokeRect(e.x + m, e.y + m, e.w - 2 * m, e.h - 2 * m);
+        ctx.fillStyle = e.cor; ctx.font = "700 " + (e.nome.length > 9 ? 15 : 19) + "px Sora, sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+        ctx.fillText(e.nome, e.x + e.w / 2, e.y + e.h / 2 - 8);
+        ctx.font = "500 11px Sora, sans-serif"; ctx.fillStyle = "#94a3b8";
+        ctx.fillText(e.nome === "RENOVA" ? "centro de distribuição" : "doca de recebimento ↓", e.x + e.w / 2, e.y + e.h / 2 + 16);
+        // doca
+        ctx.beginPath(); ctx.arc(e.dx, e.dy, e === alvo ? 30 + pulso * 10 : 22, 0, 6.28);
+        ctx.fillStyle = e === alvo ? hexA(e.cor, .22 + pulso * .2) : "rgba(148,163,184,.08)"; ctx.fill();
+        ctx.strokeStyle = e === alvo ? e.cor : "rgba(148,163,184,.25)"; ctx.lineWidth = 2; ctx.stroke();
+      });
+      // trânsito
+      trafego.forEach(function (c) { var ang = c.horiz ? (c.sentido > 0 ? 0 : Math.PI) : (c.sentido > 0 ? Math.PI / 2 : -Math.PI / 2); desenhaCarro(c.x, c.y, ang, c.cor, false); });
+      // partículas
+      particulas.forEach(function (p) { ctx.globalAlpha = Math.max(0, p.vida); ctx.fillStyle = p.cor; ctx.fillRect(p.x - 3, p.y - 3, 6, 6); }); ctx.globalAlpha = 1;
+      // carro do jogador (van da Renova)
+      desenhaCarro(carro.x, carro.y, carro.ang, "#f8fafc", true);
+      ctx.restore();
+      // seta para o alvo
+      var ax = alvo.dx - camX, ay = alvo.dy - camY;
+      if (ax < 30 || ay < 30 || ax > W - 30 || ay > H - 30) {
+        var ang2 = Math.atan2(ay - H / 2, ax - W / 2), cx = W / 2 + Math.cos(ang2) * (Math.min(W, H) / 2 - 50), cy = H / 2 + Math.sin(ang2) * (Math.min(W, H) / 2 - 50);
+        ctx.save(); ctx.translate(cx, cy); ctx.rotate(ang2); ctx.fillStyle = alvo.cor;
+        ctx.beginPath(); ctx.moveTo(18, 0); ctx.lineTo(-10, -12); ctx.lineTo(-4, 0); ctx.lineTo(-10, 12); ctx.closePath(); ctx.fill(); ctx.restore();
+      }
+      hud();
+    }
+    function hexA(hex, a) { var n = parseInt(hex.slice(1), 16); return "rgba(" + (n >> 16) + "," + ((n >> 8) & 255) + "," + (n & 255) + "," + a + ")"; }
+    function desenhaCarro(x, y, ang, cor, jogador) {
+      ctx.save(); ctx.translate(x, y); ctx.rotate(ang);
+      var c = jogador ? 22 : 19, l = jogador ? 13 : 11;
+      ctx.fillStyle = "rgba(0,0,0,.4)"; ctx.fillRect(-c + 3, -l + 3, c * 2, l * 2);
+      ctx.fillStyle = cor; roundRect(-c, -l, c * 2, l * 2, 4); ctx.fill();
+      ctx.fillStyle = "#0f172a"; ctx.fillRect(c - 11, -l + 2, 6, l * 2 - 4);          // para-brisa
+      if (jogador) {
+        ctx.fillStyle = "#22d3ee"; ctx.fillRect(-c + 3, -3, c * 2 - 18, 6);             // faixa Renova
+        ctx.fillStyle = "#ef4444"; ctx.fillRect(-6, -l + 2, 4, l * 2 - 4); ctx.fillRect(-10, -2, 12, 4); // cruz
+        if (pedido && pedido.carregado) { ctx.fillStyle = "#facc15"; ctx.fillRect(-c + 2, -l - 5, 10, 5); }
+        ctx.fillStyle = "rgba(254,240,138,.25)"; ctx.beginPath(); ctx.moveTo(c, -l + 2); ctx.lineTo(c + 60, -l - 16); ctx.lineTo(c + 60, l + 16); ctx.lineTo(c, l - 2); ctx.fill();
+      }
+      ctx.restore();
+    }
+    function roundRect(x, y, w, h, r) { ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r); ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath(); }
+    function hud() {
+      ctx.fillStyle = "rgba(8,15,30,.82)"; roundRect(14, 14, 330, 104, 12); ctx.fill();
+      ctx.strokeStyle = "rgba(96,165,250,.35)"; ctx.lineWidth = 1; ctx.stroke();
+      ctx.textAlign = "left"; ctx.textBaseline = "alphabetic";
+      ctx.fillStyle = "#94a3b8"; ctx.font = "600 11px Sora, sans-serif";
+      ctx.fillText(pedido.carregado ? "ENTREGAR PARA" : "BUSCAR NA RENOVA", 28, 36);
+      ctx.fillStyle = pedido.carregado ? pedido.destino.cor : "#22d3ee"; ctx.font = "800 18px Sora, sans-serif";
+      ctx.fillText(pedido.carregado ? pedido.destino.nome : "RENOVA → " + pedido.destino.nome, 28, 58);
+      ctx.fillStyle = "#e2e8f0"; ctx.font = "500 12px Sora, sans-serif"; ctx.fillText("📦 " + pedido.item, 28, 78);
+      // integridade
+      ctx.fillStyle = "#1e293b"; ctx.fillRect(28, 90, 200, 8);
+      ctx.fillStyle = pedido.integridade > 60 ? "#4ade80" : pedido.integridade > 30 ? "#facc15" : "#f87171"; ctx.fillRect(28, 90, 2 * pedido.integridade, 8);
+      ctx.fillStyle = "#94a3b8"; ctx.font = "500 11px Sora, sans-serif"; ctx.fillText("integridade " + Math.round(pedido.integridade) + "%", 236, 98);
+      // placar
+      ctx.textAlign = "right";
+      ctx.fillStyle = "rgba(8,15,30,.82)"; roundRect(W - 230, 14, 170, 82, 12); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = tempo < 15 ? "#f87171" : "#fff"; ctx.font = "800 24px Sora, sans-serif"; ctx.fillText(Math.ceil(tempo) + "s", W - 76, 44);
+      ctx.fillStyle = "#facc15"; ctx.font = "700 14px Sora, sans-serif"; ctx.fillText(pontos + " pts", W - 76, 66);
+      ctx.fillStyle = "#94a3b8"; ctx.font = "500 11px Sora, sans-serif"; ctx.fillText(entregas + " entrega(s) • prazo " + Math.max(0, Math.ceil(pedido.restante)) + "s", W - 76, 85);
+      // mensagens
+      ctx.textAlign = "center";
+      mensagens.forEach(function (m, i) {
+        ctx.globalAlpha = Math.min(1, m.vida); ctx.font = "600 14px Sora, sans-serif";
+        var w = ctx.measureText(m.t).width + 28, y = H - 110 + i * 32;
+        ctx.fillStyle = "rgba(8,15,30,.85)"; roundRect(W / 2 - w / 2, y - 20, w, 28, 8); ctx.fill();
+        ctx.fillStyle = m.cor; ctx.fillText(m.t, W / 2, y - 1);
+      });
+      ctx.globalAlpha = 1;
+    }
+
+    // ---------- telas ----------
+    var tela = document.getElementById("jeTela");
+    function mostrarTela(html) { tela.innerHTML = html; tela.style.display = "flex"; var b = tela.querySelector(".je-btn"); if (b) { b.onclick = iniciar; setTimeout(function () { b.focus(); }, 50); } }
+    function esconderTela() { tela.style.display = "none"; }
+    function telaInicial() {
+      fase = "menu";
+      mostrarTela('<h3>🚑 Entregas Renova</h3><p>Busque o equipamento médico no centro de distribuição da <b style="color:#22d3ee">RENOVA</b> e leve até a empresa do grupo que fez o pedido. ' +
+        'Entregue dentro do prazo e sem bater, para não danificar a carga.<br><br>Cada entrega dá <b>+20 segundos</b>.</p>' +
+        '<p><kbd>↑</kbd> <kbd>↓</kbd> <kbd>←</kbd> <kbd>→</kbd> ou <kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd> para dirigir • pare na doca (círculo) para carregar e entregar</p>' +
+        (recorde ? '<p>Recorde neste computador: <b style="color:#facc15">' + recorde + ' pts</b></p>' : '') +
+        '<button class="je-btn" type="button">Começar</button>');
+    }
+    function fimDeJogo() {
+      fase = "fim";
+      var novo = pontos > recorde; if (novo) { recorde = pontos; try { localStorage.setItem("je_recorde", String(recorde)); } catch (e) {} }
+      mostrarTela('<h3>' + (novo ? "🏆 Novo recorde!" : "Fim do expediente") + '</h3><p><b style="font-size:28px;color:#facc15">' + pontos + ' pts</b><br>' + entregas + ' entrega(s) feitas' +
+        (novo ? "" : '<br>Recorde: ' + recorde + ' pts') + '</p><button class="je-btn" type="button">Jogar de novo</button>');
+    }
+
+    // ---------- laço ----------
+    function quadro(t) {
+      if (!rodando) return;
+      var dt = Math.min(0.05, (t - (ultimo || t)) / 1000); ultimo = t;
+      passo(dt); desenhar();
+      raf = requestAnimationFrame(quadro);
+    }
+    function ajustar() {
+      var r = cv.getBoundingClientRect(); dpr = Math.min(2, window.devicePixelRatio || 1);
+      W = r.width; H = r.height; cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
+    }
+    var MAPA = { ArrowUp: "acel", KeyW: "acel", ArrowDown: "re", KeyS: "re", ArrowLeft: "esq", KeyA: "esq", ArrowRight: "dir", KeyD: "dir" };
+    function tecla(e, v) {
+      if (!rodando) return;
+      if (e.code === "Escape" && v) { fecharJogoEntregas(); return; }
+      var k = MAPA[e.code]; if (!k) return;
+      teclas[k] = v; e.preventDefault(); e.stopPropagation();
+    }
+    window.addEventListener("keydown", function (e) { tecla(e, true); }, true);
+    window.addEventListener("keyup", function (e) { tecla(e, false); }, true);
+    document.querySelectorAll("#jogoEntregas .je-toque button").forEach(function (b) {
+      var k = b.getAttribute("data-k");
+      b.addEventListener("pointerdown", function (e) { teclas[k] = true; e.preventDefault(); });
+      ["pointerup", "pointerleave", "pointercancel"].forEach(function (ev) { b.addEventListener(ev, function () { teclas[k] = false; }); });
+    });
+    window.addEventListener("resize", function () { if (rodando) ajustar(); });
+
+    window.abrirJogoEntregas = function () {
+      var box = document.getElementById("jogoEntregas");
+      cv = document.getElementById("jeCanvas"); ctx = cv.getContext("2d");
+      box.classList.add("aberto"); rodando = true; teclas = {}; ultimo = 0;
+      ajustar();
+      // mundo de fundo enquanto a tela inicial está aberta
+      carro = { x: EMPRESAS[0].dx + 60, y: EMPRESAS[0].dy, ang: 0, v: 0 }; trafego = []; mensagens = []; particulas = [];
+      pontos = 0; entregas = 0; tempo = 120; pedido = { item: "", destino: EMPRESAS[1], carregado: false, integridade: 100, restante: 0 };
+      telaInicial();
+      raf = requestAnimationFrame(quadro);
+    };
+    window.fecharJogoEntregas = function () {
+      rodando = false; cancelAnimationFrame(raf); teclas = {};
+      document.getElementById("jogoEntregas").classList.remove("aberto");
+    };
+  })();
+  </script>
+  <!-- =================== FIM DO JOGUINHO =================== -->
+
 </body>
 </html>
