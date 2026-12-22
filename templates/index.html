@@ -6087,6 +6087,7 @@ html.tf-escuro .gst-chip{ background:#1a2a55 !important; color:#c9d6f5 !importan
               <option value="SEM_LINK_DRIVE">Em Ambos (Sem Link no Drive)</option>
               <option value="FALTANDO_PLANILHA">Só no Livro / Não Localizada na Planilha</option>
               <option value="ERRO_LIVRO">Erro no Livro Fiscal (nº diferente)</option>
+              <option value="OUTRO_MES">📅 Emitidas em outro mês (conferidas na planilha do mês delas)</option>
               <option value="DIF_VALOR">⚠️ Valor diferente (livro × planilha)</option>
             </select>
             <label for="filtroStatusFiscalConferencia" class="text-xs font-semibold text-slate-600 ml-1">
@@ -16382,6 +16383,46 @@ async function buscarLivrosNoDrive(automatico) {
   return textos.length > 0;
 }
 
+// Livro de 01/2026 com notas EMITIDAS em 12/2025: essas notas são conferidas na planilha do mês delas.
+// Se o mês for de outro ano, traz do banco a planilha daquele ano (só para essa consulta).
+estado._notasOutrosAnos = estado._notasOutrosAnos || {};
+async function _carregarAnosDoLivro() {
+  var anoBase = String(estado.fonteDados || "");
+  var url = (typeof _urlWebAppFiscal === "function") ? _urlWebAppFiscal() : "";
+  var token = (typeof obterTokenSessaoValido === "function") ? obterTokenSessaoValido() : "";
+  if (!/^\d{4}$/.test(anoBase) || !url || !token || estado.modo === "demo") return [];
+  var texto = (document.getElementById("textoLivroFiscal") || {}).value || "";
+  if (!texto.trim()) return [];
+  var itens = [];
+  try { itens = parsearLivroFiscal(texto); } catch (e) { return []; }
+  var emps = estado.empresasSelecionadas || new Set(), meses = estado.mesesSelecionados || new Set();
+  var anos = new Set();
+  itens.forEach(function (it) {
+    if (it.empresa && emps.size && !emps.has(String(it.empresa).toUpperCase())) return;
+    var mesE = it.data ? extrairMesDaData(it.data) : "";
+    if (mesE && meses.size && !meses.has(mesE)) return;
+    var iso = _isoDataConf(it.dataEmissao); var a = iso ? iso.slice(0, 4) : "";
+    if (a && a !== anoBase && Math.abs(Number(a) - Number(anoBase)) <= 1) anos.add(a);
+  });
+  var trazidos = [];
+  for (var a of anos) {
+    if (estado._notasOutrosAnos[a]) { trazidos.push(a); continue; }
+    try {
+      mostrarAlerta("O livro tem notas emitidas em " + a + ": buscando a planilha de " + a + " no banco…", "info");
+      var sep = url.indexOf("?") === -1 ? "?" : "&";
+      var resp = await fetch(url + sep + "action=dados&token=" + encodeURIComponent(token) + "&competencia=" + encodeURIComponent(a) + "&_t=" + Date.now());
+      var json = await resp.json();
+      if (!json || json.ok === false || !Array.isArray(json.notas)) throw new Error((json && json.error) || "resposta inválida");
+      estado._notasOutrosAnos[a] = json.notas.map(function (n, i) { var nn = normalizarNota(n, 1000000 + i); nn.id = "ANO" + a + "_" + (nn.id || i); return nn; });
+      trazidos.push(a);
+    } catch (e) {
+      console.warn("Não consegui trazer o banco de " + a, e);
+      estado._notasOutrosAnos[a] = null;
+    }
+  }
+  return trazidos;
+}
+
 // Clique em "Conferir Notas Agora": reserva a empresa/mês; se outra pessoa já está conferindo, bloqueia
 async function tentarIniciarConferencia() {
   // sem livro no campo: busca sozinho no Drive antes de conferir
@@ -16414,12 +16455,8 @@ async function tentarIniciarConferencia() {
   } finally {
     if (btn) { btn.disabled = false; btn.textContent = textoBtn || "Conferir Notas Agora"; }
   }
+  try { await _carregarAnosDoLivro(); } catch (e) { console.warn(e); }
   executarConferencia();
-  var ign = (estado.ctxConferencia && estado.ctxConferencia.ignoradasOutroMes) || [];
-  if (ign.length) {
-    var meses = {}; ign.forEach(function (it) { var iso = _isoDataConf(it.dataEmissao); if (iso) meses[iso.slice(5, 7) + "/" + iso.slice(0, 4)] = 1; });
-    mostrarAlerta(ign.length + " nota(s) do livro foram ignoradas por terem emissão em outro mês (" + Object.keys(meses).join(", ") + ").", "info");
-  }
 }
 
 function iniciarPresencaConferencia() {
@@ -16711,7 +16748,7 @@ function executarConferencia() {
   });
 
   // Nota EMITIDA em outro mês e escriturada neste livro (ex.: emitida 30/12/2025, entrada no livro de 01/2026):
-  // fica fora da conferência — ela pertence à planilha do mês de emissão.
+  // sai da conferência do mês e é procurada só na planilha do mês dela (lá embaixo).
   var ignoradasOutroMes = [];
   if (mesesAlvo && mesesAlvo.size > 0) {
     itensLivroBrutos = itensLivroBrutos.filter(function (item) {
@@ -16756,7 +16793,7 @@ function executarConferencia() {
     anos: Array.from(anosLivro).sort(),
     notasBase: notasBase,
     livroLinhas: itensLivroBrutos,
-    ignoradasOutroMes: ignoradasOutroMes,
+    outroMes: ignoradasOutroMes,
     temLivro: itensLivroBrutos.length > 0,
     enviadoEm: null
   };
@@ -17154,6 +17191,57 @@ function executarConferencia() {
     });
   });
 
+  // ---- Notas de OUTRO MÊS (emitidas antes/depois do mês do livro): só procura na planilha do mês delas ----
+  var _anoConf = String(estado.fonteDados || "") || (function () { var iso = _isoDataConf((itensLivro[0] || {}).data); return iso ? iso.slice(0, 4) : ""; })();
+  var usadasOutro = new Set();
+  ignoradasOutroMes.forEach(function (item) {
+    var isoE = _isoDataConf(item.dataEmissao), anoE = isoE.slice(0, 4), mesE = isoE.slice(5, 7), rotMes = mesE + "/" + anoE;
+    var empItem = String(item.empresa || (empresasAlvo.size === 1 ? Array.from(empresasAlvo)[0] : "")).trim().toUpperCase();
+    var fonte = anoE === _anoConf ? estado.notas : (estado._notasOutrosAnos || {})[anoE];
+    var numItem = normalizarNumeroNotaCanonica(item.numero), chItem = String(item.chave || "").replace(/\D/g, "");
+    var achada = null;
+    if (Array.isArray(fonte)) {
+      var cands = fonte.filter(function (n) {
+        if (!n || usadasOutro.has(n)) return false;
+        if (empItem && String(n.empresa || "").trim().toUpperCase() !== empItem) return false;
+        var chN = String(n.chave || "").replace(/\D/g, "");
+        if (chItem && chN === chItem) return true;
+        if (!numItem || normalizarNumeroNotaCanonica(n.numero) !== numItem) return false;
+        var isoN = _isoDataConf(n.data);
+        return !isoN || isoN.slice(0, 7) === isoE.slice(0, 7) || Math.abs(_diasEntreConf(n.data, item.dataEmissao)) <= 31;
+      });
+      cands.sort(function (a, b) { return Math.abs(parsearValorMoedaSeguro(a.valor) - item.valor) - Math.abs(parsearValorMoedaSeguro(b.valor) - item.valor); });
+      achada = cands[0] || null;
+    }
+    var base = {
+      cfopLivro: String(item.cfop || "").replace(/\D/g, ""), cfopsPlanilha: [], divergencia: "", outroMes: rotMes,
+      empresa: empItem || "-", cfop: item.cfop || "", numero: item.numero || "-", chave: item.chave || "",
+      data: item.dataEmissao || item.data || "-", valor: parsearValorMoedaSeguro(item.valor || 0), valorLivro: item.valor,
+      livroNumero: item.numero || "", livroEmissao: item.dataEmissao || "", livroEmitente: item.emitenteCod || "",
+      urlArquivo: "", urlPasta: "", urlDriveArq: "", urlDrivePasta: "", urlEmail: "", urlDanfe: "", linkDrive: ""
+    };
+    if (achada) {
+      usadasOutro.add(achada);
+      var temLinkO = Boolean(extrairUrlValida(achada.urlDriveArq) || extrairUrlValida(achada.urlDrivePasta));
+      var vP = parsearValorMoedaSeguro(achada.valor), difV = Math.abs(vP - Number(item.valor || 0)) > 0.05;
+      resultados.push(Object.assign(base, {
+        statusCode: temLinkO ? "OUTRO_MES_OK" : "OUTRO_MES_SEM_LINK",
+        statusLabel: "📅 Emitida em " + rotMes + " • na planilha de " + rotMes + (temLinkO ? " (com link)" : " (sem link)") + (difV ? " • ⚠️ valor planilha " + formatarMoeda(vP) : ""),
+        statusFiscal: achada.statusFiscal || "⚪ Não definido", statusOriginal: achada.statusOriginal || "", statusCor: achada.statusCor || "BRANCO",
+        corPlanilha: achada.corPlanilha || "", parceiro: achada.parceiro || "", chave: achada.chave || base.chave, numero: achada.numero || base.numero,
+        urlArquivo: achada.urlArquivo || "", urlPasta: achada.urlPasta || "", urlDriveArq: achada.urlDriveArq || "", urlDrivePasta: achada.urlDrivePasta || "",
+        urlEmail: achada.urlEmail || "", urlDanfe: achada.urlDanfe || "", linkDrive: achada.linkDrive || "", urlArmazem: achada.urlArmazem || ""
+      }));
+    } else {
+      var semFonte = !Array.isArray(fonte);
+      resultados.push(Object.assign(base, {
+        statusCode: "OUTRO_MES_FALTANDO",
+        statusLabel: "📅 Emitida em " + rotMes + " • " + (semFonte ? "não consegui abrir a planilha de " + anoE : "não está na planilha de " + rotMes),
+        statusFiscal: semFonte ? "⚪ Planilha de " + anoE + " indisponível" : "🔴 Ausente na planilha de " + rotMes, statusOriginal: "", statusCor: "VERMELHO", corPlanilha: ""
+      }));
+    }
+  });
+
   decomp.somaLivroTexto = itensLivro.reduce(function (a, it) { return a + Number(it.valor || 0); }, 0);
   estado.resultadosConferencia = resultados;
   estado.ctxConferencia.decomp = decomp;
@@ -17208,6 +17296,12 @@ function renderizarBadgeStatusConferencia(r) {
       if (r.statusCode === "ERRO_LIVRO") {
         return '<span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-orange-100 text-orange-900 border border-orange-300"><span class="w-1.5 h-1.5 rounded-full bg-orange-500 mr-1.5 shrink-0"></span>' + txt + '</span>';
       }
+      if (r.statusCode === "OUTRO_MES_OK" || r.statusCode === "OUTRO_MES_SEM_LINK") {
+        return '<span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-sky-100 text-sky-900 border border-sky-300"><span class="w-1.5 h-1.5 rounded-full ' + (r.statusCode === "OUTRO_MES_OK" ? "bg-sky-600" : "bg-amber-500") + ' mr-1.5 shrink-0"></span>' + txt + '</span>';
+      }
+      if (r.statusCode === "OUTRO_MES_FALTANDO") {
+        return '<span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-slate-100 text-slate-800 border border-slate-300"><span class="w-1.5 h-1.5 rounded-full bg-rose-500 mr-1.5 shrink-0"></span>' + txt + '</span>';
+      }
       if (r.statusCode === "APENAS_PLANILHA") {
         return '<span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-amber-100 text-amber-900 border border-amber-300"><span class="w-1.5 h-1.5 rounded-full bg-amber-500 mr-1.5 shrink-0"></span>' + txt + '</span>';
       }
@@ -17242,6 +17336,8 @@ function renderizarBadgeStatusConferencia(r) {
           if (r.statusCode !== "NO_DRIVE" && r.statusCode !== "SEM_LINK_DRIVE" && r.statusCode !== "ERRO_LIVRO") return false;
         } else if (filtroStatus === "DIF_VALOR") {
           if (!r.difValorNota && !r.difValorPequena) return false;
+        } else if (filtroStatus === "OUTRO_MES") {
+          if (String(r.statusCode || "").indexOf("OUTRO_MES") !== 0) return false;
         } else if (filtroStatus !== "TODOS" && r.statusCode !== filtroStatus) {
           return false;
         }
