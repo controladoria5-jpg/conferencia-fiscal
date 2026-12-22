@@ -532,11 +532,14 @@
     --color-yellow-50: #FEF8EC;
     --color-yellow-100: #FCEDCB;
     --color-yellow-200: #F8D993;
+    --color-yellow-300: #F3BF5B;
     --color-yellow-400: #EEA532;
     --color-yellow-950: #198DBE;
     --color-lime-50: #EDF8F1;
     --color-lime-100: #D4EFDD;
     --color-lime-200: #A9DFBC;
+    --color-lime-300: #74C894;
+    --color-lime-400: #41AC6D;
     --color-green-50: #EDF8F1;
     --color-green-100: #D4EFDD;
     --color-green-200: #A9DFBC;
@@ -556,6 +559,7 @@
     --color-cyan-50: #F5F6FA;
     --color-cyan-100: #E3E8F3;
     --color-cyan-200: #BAC5DF;
+    --color-cyan-300: #8A9DC6;
     --color-sky-50: #F0F6FB;
     --color-sky-100: #DCEAF5;
     --color-sky-200: #BBD6EC;
@@ -583,6 +587,9 @@
     --color-purple-50: #F0F6FB;
     --color-purple-100: #DCEAF5;
     --color-purple-200: #BBD6EC;
+    --color-fuchsia-50: oklch(97.7% 0.017 320.058);
+    --color-fuchsia-100: oklch(95.2% 0.037 318.852);
+    --color-fuchsia-200: oklch(90.3% 0.076 319.62);
     --color-pink-50: #F0F9FD;
     --color-pink-100: #FBE1DD;
     --color-pink-200: #F6C2BB;
@@ -614,7 +621,11 @@
     --color-gray-200: #E8EAEE;
     --color-gray-400: #9AA0AC;
     --color-zinc-50: #F6F7F9;
+    --color-zinc-100: #F6F7F9;
+    --color-zinc-200: #E8EAEE;
     --color-neutral-50: #F6F7F9;
+    --color-neutral-100: #F6F7F9;
+    --color-neutral-200: #E8EAEE;
     --color-black: #000;
     --color-white: #fff;
     --spacing: 0.25rem;
@@ -1609,6 +1620,12 @@
   .bg-\[\#112042\] {
     background-color: #112042;
   }
+  .bg-\[\#f1f5f9\] {
+    background-color: #f1f5f9;
+  }
+  .bg-\[\#f8fafc\] {
+    background-color: #f8fafc;
+  }
   .bg-\[\#faf7ff\] {
     background-color: #faf7ff;
   }
@@ -1687,6 +1704,9 @@
   .bg-cyan-200 {
     background-color: var(--color-cyan-200);
   }
+  .bg-cyan-300 {
+    background-color: var(--color-cyan-300);
+  }
   .bg-emerald-50 {
     background-color: var(--color-emerald-50);
   }
@@ -1720,6 +1740,9 @@
   .bg-emerald-200 {
     background-color: var(--color-emerald-200);
   }
+  .bg-emerald-300 {
+    background-color: var(--color-emerald-300);
+  }
   .bg-emerald-400 {
     background-color: var(--color-emerald-400);
   }
@@ -1728,6 +1751,15 @@
   }
   .bg-emerald-600 {
     background-color: var(--color-emerald-600);
+  }
+  .bg-fuchsia-50 {
+    background-color: var(--color-fuchsia-50);
+  }
+  .bg-fuchsia-100 {
+    background-color: var(--color-fuchsia-100);
+  }
+  .bg-fuchsia-200 {
+    background-color: var(--color-fuchsia-200);
   }
   .bg-gray-50 {
     background-color: var(--color-gray-50);
@@ -1765,8 +1797,20 @@
   .bg-lime-200 {
     background-color: var(--color-lime-200);
   }
+  .bg-lime-300 {
+    background-color: var(--color-lime-300);
+  }
+  .bg-lime-400 {
+    background-color: var(--color-lime-400);
+  }
   .bg-neutral-50 {
     background-color: var(--color-neutral-50);
+  }
+  .bg-neutral-100 {
+    background-color: var(--color-neutral-100);
+  }
+  .bg-neutral-200 {
+    background-color: var(--color-neutral-200);
   }
   .bg-orange-50 {
     background-color: var(--color-orange-50);
@@ -1872,6 +1916,9 @@
   }
   .bg-sky-200 {
     background-color: var(--color-sky-200);
+  }
+  .bg-sky-300 {
+    background-color: var(--color-sky-300);
   }
   .bg-sky-600 {
     background-color: var(--color-sky-600);
@@ -2023,8 +2070,20 @@
   .bg-yellow-200 {
     background-color: var(--color-yellow-200);
   }
+  .bg-yellow-300 {
+    background-color: var(--color-yellow-300);
+  }
+  .bg-yellow-400 {
+    background-color: var(--color-yellow-400);
+  }
   .bg-zinc-50 {
     background-color: var(--color-zinc-50);
+  }
+  .bg-zinc-100 {
+    background-color: var(--color-zinc-100);
+  }
+  .bg-zinc-200 {
+    background-color: var(--color-zinc-200);
   }
   .bg-gradient-to-br {
     --tw-gradient-position: to bottom right in oklab;
@@ -2748,6 +2807,9 @@
     .hover\:bg-amber-100:hover {
       background-color: var(--color-amber-100);
     }
+    .hover\:bg-amber-200:hover {
+      background-color: var(--color-amber-200);
+    }
     .hover\:bg-amber-300:hover {
       background-color: var(--color-amber-300);
     }
@@ -2779,6 +2841,15 @@
     .hover\:bg-blue-200:hover {
       background-color: var(--color-blue-200);
     }
+    .hover\:bg-cyan-50:hover {
+      background-color: var(--color-cyan-50);
+    }
+    .hover\:bg-cyan-100:hover {
+      background-color: var(--color-cyan-100);
+    }
+    .hover\:bg-cyan-200:hover {
+      background-color: var(--color-cyan-200);
+    }
     .hover\:bg-emerald-50:hover {
       background-color: var(--color-emerald-50);
     }
@@ -2790,14 +2861,83 @@
         background-color: color-mix(in oklab, var(--color-emerald-50) 80%, transparent);
       }
     }
+    .hover\:bg-emerald-100:hover {
+      background-color: var(--color-emerald-100);
+    }
+    .hover\:bg-emerald-200:hover {
+      background-color: var(--color-emerald-200);
+    }
     .hover\:bg-emerald-700:hover {
       background-color: var(--color-emerald-700);
+    }
+    .hover\:bg-fuchsia-50:hover {
+      background-color: var(--color-fuchsia-50);
+    }
+    .hover\:bg-fuchsia-100:hover {
+      background-color: var(--color-fuchsia-100);
+    }
+    .hover\:bg-fuchsia-200:hover {
+      background-color: var(--color-fuchsia-200);
     }
     .hover\:bg-gray-50:hover {
       background-color: var(--color-gray-50);
     }
     .hover\:bg-gray-100:hover {
       background-color: var(--color-gray-100);
+    }
+    .hover\:bg-gray-200:hover {
+      background-color: var(--color-gray-200);
+    }
+    .hover\:bg-green-50:hover {
+      background-color: var(--color-green-50);
+    }
+    .hover\:bg-green-100:hover {
+      background-color: var(--color-green-100);
+    }
+    .hover\:bg-green-200:hover {
+      background-color: var(--color-green-200);
+    }
+    .hover\:bg-indigo-50:hover {
+      background-color: var(--color-indigo-50);
+    }
+    .hover\:bg-indigo-100:hover {
+      background-color: var(--color-indigo-100);
+    }
+    .hover\:bg-indigo-200:hover {
+      background-color: var(--color-indigo-200);
+    }
+    .hover\:bg-lime-50:hover {
+      background-color: var(--color-lime-50);
+    }
+    .hover\:bg-lime-100:hover {
+      background-color: var(--color-lime-100);
+    }
+    .hover\:bg-lime-200:hover {
+      background-color: var(--color-lime-200);
+    }
+    .hover\:bg-neutral-50:hover {
+      background-color: var(--color-neutral-50);
+    }
+    .hover\:bg-neutral-100:hover {
+      background-color: var(--color-neutral-100);
+    }
+    .hover\:bg-neutral-200:hover {
+      background-color: var(--color-neutral-200);
+    }
+    .hover\:bg-orange-50:hover {
+      background-color: var(--color-orange-50);
+    }
+    .hover\:bg-orange-100:hover {
+      background-color: var(--color-orange-100);
+    }
+    .hover\:bg-orange-200:hover {
+      background-color: var(--color-orange-200);
+    }
+    .hover\:bg-pink-50:hover {
+      background-color: var(--color-pink-50);
+    }
+    .hover\:bg-pink-100:hover {
+      background-color: var(--color-pink-100);
     }
     .hover\:bg-pink-100\/65:hover {
       background-color: color-mix(in srgb, #FBE1DD 65%, transparent);
@@ -2806,6 +2946,27 @@
       .hover\:bg-pink-100\/65:hover {
         background-color: color-mix(in oklab, var(--color-pink-100) 65%, transparent);
       }
+    }
+    .hover\:bg-pink-200:hover {
+      background-color: var(--color-pink-200);
+    }
+    .hover\:bg-purple-50:hover {
+      background-color: var(--color-purple-50);
+    }
+    .hover\:bg-purple-100:hover {
+      background-color: var(--color-purple-100);
+    }
+    .hover\:bg-purple-200:hover {
+      background-color: var(--color-purple-200);
+    }
+    .hover\:bg-red-50:hover {
+      background-color: var(--color-red-50);
+    }
+    .hover\:bg-red-100:hover {
+      background-color: var(--color-red-100);
+    }
+    .hover\:bg-red-200:hover {
+      background-color: var(--color-red-200);
     }
     .hover\:bg-rose-50:hover {
       background-color: var(--color-rose-50);
@@ -2818,6 +2979,9 @@
         background-color: color-mix(in oklab, var(--color-rose-50) 80%, transparent);
       }
     }
+    .hover\:bg-rose-100:hover {
+      background-color: var(--color-rose-100);
+    }
     .hover\:bg-rose-100\/70:hover {
       background-color: color-mix(in srgb, #FBE1DD 70%, transparent);
     }
@@ -2825,6 +2989,9 @@
       .hover\:bg-rose-100\/70:hover {
         background-color: color-mix(in oklab, var(--color-rose-100) 70%, transparent);
       }
+    }
+    .hover\:bg-rose-200:hover {
+      background-color: var(--color-rose-200);
     }
     .hover\:bg-rose-600:hover {
       background-color: var(--color-rose-600);
@@ -2835,6 +3002,9 @@
     .hover\:bg-sky-50:hover {
       background-color: var(--color-sky-50);
     }
+    .hover\:bg-sky-100:hover {
+      background-color: var(--color-sky-100);
+    }
     .hover\:bg-sky-100\/60:hover {
       background-color: color-mix(in srgb, #DCEAF5 60%, transparent);
     }
@@ -2842,6 +3012,9 @@
       .hover\:bg-sky-100\/60:hover {
         background-color: color-mix(in oklab, var(--color-sky-100) 60%, transparent);
       }
+    }
+    .hover\:bg-sky-200:hover {
+      background-color: var(--color-sky-200);
     }
     .hover\:bg-slate-50:hover {
       background-color: var(--color-slate-50);
@@ -2862,6 +3035,24 @@
       .hover\:bg-slate-950\/65:hover {
         background-color: color-mix(in oklab, var(--color-slate-950) 65%, transparent);
       }
+    }
+    .hover\:bg-teal-50:hover {
+      background-color: var(--color-teal-50);
+    }
+    .hover\:bg-teal-100:hover {
+      background-color: var(--color-teal-100);
+    }
+    .hover\:bg-teal-200:hover {
+      background-color: var(--color-teal-200);
+    }
+    .hover\:bg-violet-50:hover {
+      background-color: var(--color-violet-50);
+    }
+    .hover\:bg-violet-100:hover {
+      background-color: var(--color-violet-100);
+    }
+    .hover\:bg-violet-200:hover {
+      background-color: var(--color-violet-200);
     }
     .hover\:bg-white:hover {
       background-color: var(--color-white);
@@ -2889,6 +3080,24 @@
       .hover\:bg-white\/25:hover {
         background-color: color-mix(in oklab, var(--color-white) 25%, transparent);
       }
+    }
+    .hover\:bg-yellow-50:hover {
+      background-color: var(--color-yellow-50);
+    }
+    .hover\:bg-yellow-100:hover {
+      background-color: var(--color-yellow-100);
+    }
+    .hover\:bg-yellow-200:hover {
+      background-color: var(--color-yellow-200);
+    }
+    .hover\:bg-zinc-50:hover {
+      background-color: var(--color-zinc-50);
+    }
+    .hover\:bg-zinc-100:hover {
+      background-color: var(--color-zinc-100);
+    }
+    .hover\:bg-zinc-200:hover {
+      background-color: var(--color-zinc-200);
     }
     .hover\:text-\[\#2F6BFF\]:hover {
       color: #2F6BFF;
@@ -5131,6 +5340,140 @@ html.tf-escuro .gst-chip{ background:#1a2a55 !important; color:#c9d6f5 !importan
     html.tf-escuro :is(main, #gstModal) :is([class*="text-[#112042]"],[class*="text-[#1C366F]"]){ color:#e6edff !important; }
     html.tf-escuro :is(main, #gstModal) :is([class*="text-[#0438A7]"],[class*="text-[#2F6BFF]"]){ color:#8fbaff !important; }
     html.tf-escuro :is(main, #gstModal) .dropzone-upload{ background-color:#0d1836 !important; border-color:rgba(110,150,240,.35) !important; }
+    /* [CORREÇÃO tema escuro] variantes com transparência (bg-rose-50/90…), hover, gradientes e gavetas */
+html.tf-escuro :is(main, #gstModal, #avisoNotas) :is([class^="bg-slate-50/"],[class*=" bg-slate-50/"],[class~="bg-slate-50"]){ background-color:#0f1a35 !important; }
+html.tf-escuro :is(main, #gstModal, #avisoNotas) :is([class*="hover:bg-slate-50"]):hover{ background-color:#1a2a55 !important; }
+html.tf-escuro :is(main, #gstModal, #avisoNotas) :is([class^="bg-slate-100/"],[class*=" bg-slate-100/"],[class~="bg-slate-100"]){ background-color:#0f1a35 !important; }
+html.tf-escuro :is(main, #gstModal, #avisoNotas) :is([class*="hover:bg-slate-100"]):hover{ background-color:#1a2a55 !important; }
+html.tf-escuro :is(main, #gstModal, #avisoNotas) :is([class^="bg-slate-200/"],[class*=" bg-slate-200/"],[class~="bg-slate-200"]){ background-color:#16244a !important; }
+html.tf-escuro :is(main, #gstModal, #avisoNotas) :is([class*="hover:bg-slate-200"]):hover{ background-color:#1a2a55 !important; }
+html.tf-escuro :is(main, #gstModal, #avisoNotas) :is([class^="bg-gray-50/"],[class*=" bg-gray-50/"],[class~="bg-gray-50"]){ background-color:#0f1a35 !important; }
+html.tf-escuro :is(main, #gstModal, #avisoNotas) :is([class*="hover:bg-gray-50"]):hover{ background-color:#1a2a55 !important; }
+html.tf-escuro :is(main, #gstModal, #avisoNotas) :is([class^="bg-gray-100/"],[class*=" bg-gray-100/"],[class~="bg-gray-100"]){ background-color:#0f1a35 !important; }
+html.tf-escuro :is(main, #gstModal, #avisoNotas) :is([class*="hover:bg-gray-100"]):hover{ background-color:#1a2a55 !important; }
+html.tf-escuro :is(main, #gstModal, #avisoNotas) :is([class^="bg-gray-200/"],[class*=" bg-gray-200/"],[class~="bg-gray-200"]){ background-color:#16244a !important; }
+html.tf-escuro :is(main, #gstModal, #avisoNotas) :is([class*="hover:bg-gray-200"]):hover{ background-color:#1a2a55 !important; }
+html.tf-escuro :is(main, #gstModal, #avisoNotas) :is([class^="bg-zinc-50/"],[class*=" bg-zinc-50/"],[class~="bg-zinc-50"]){ background-color:#0f1a35 !important; }
+html.tf-escuro :is(main, #gstModal, #avisoNotas) :is([class*="hover:bg-zinc-50"]):hover{ background-color:#1a2a55 !important; }
+html.tf-escuro :is(main, #gstModal, #avisoNotas) :is([class^="bg-zinc-100/"],[class*=" bg-zinc-100/"],[class~="bg-zinc-100"]){ background-color:#0f1a35 !important; }
+html.tf-escuro :is(main, #gstModal, #avisoNotas) :is([class*="hover:bg-zinc-100"]):hover{ background-color:#1a2a55 !important; }
+html.tf-escuro :is(main, #gstModal, #avisoNotas) :is([class^="bg-zinc-200/"],[class*=" bg-zinc-200/"],[class~="bg-zinc-200"]){ background-color:#16244a !important; }
+html.tf-escuro :is(main, #gstModal, #avisoNotas) :is([class*="hover:bg-zinc-200"]):hover{ background-color:#1a2a55 !important; }
+html.tf-escuro :is(main, #gstModal, #avisoNotas) :is([class^="bg-neutral-50/"],[class*=" bg-neutral-50/"],[class~="bg-neutral-50"]){ background-color:#0f1a35 !important; }
+html.tf-escuro :is(main, #gstModal, #avisoNotas) :is([class*="hover:bg-neutral-50"]):hover{ background-color:#1a2a55 !important; }
+html.tf-escuro :is(main, #gstModal, #avisoNotas) :is([class^="bg-neutral-100/"],[class*=" bg-neutral-100/"],[class~="bg-neutral-100"]){ background-color:#0f1a35 !important; }
+html.tf-escuro :is(main, #gstModal, #avisoNotas) :is([class*="hover:bg-neutral-100"]):hover{ background-color:#1a2a55 !important; }
+html.tf-escuro :is(main, #gstModal, #avisoNotas) :is([class^="bg-neutral-200/"],[class*=" bg-neutral-200/"],[class~="bg-neutral-200"]){ background-color:#16244a !important; }
+html.tf-escuro :is(main, #gstModal, #avisoNotas) :is([class*="hover:bg-neutral-200"]):hover{ background-color:#1a2a55 !important; }
+html.tf-escuro :is(main, #gstModal, #avisoNotas) :is([class^="bg-emerald-50/"],[class*=" bg-emerald-50/"],[class~="bg-emerald-50"]){ background-color:rgba(36,145,82,0.14) !important; }
+html.tf-escuro :is(main, #gstModal, #avisoNotas) :is([class*="hover:bg-emerald-50"]):hover{ background-color:rgba(36,145,82,0.24000000000000002) !important; }
+html.tf-escuro :is(main, #gstModal, #avisoNotas) :is([class^="bg-emerald-100/"],[class*=" bg-emerald-100/"],[class~="bg-emerald-100"]){ background-color:rgba(36,145,82,0.2) !important; }
+html.tf-escuro :is(main, #gstModal, #avisoNotas) :is([class*="hover:bg-emerald-100"]):hover{ background-color:rgba(36,145,82,0.30000000000000004) !important; }
+html.tf-escuro :is(main, #gstModal, #avisoNotas) :is([class^="bg-emerald-200/"],[class*=" bg-emerald-200/"],[class~="bg-emerald-200"]){ background-color:rgba(36,145,82,0.28) !important; }
+html.tf-escuro :is(main, #gstModal, #avisoNotas) :is([class*="hover:bg-emerald-200"]):hover{ background-color:rgba(36,145,82,0.38) !important; }
+html.tf-escuro :is(main, #gstModal, #avisoNotas) :is([class^="bg-green-50/"],[class*=" bg-green-50/"],[class~="bg-green-50"]){ background-color:rgba(36,145,82,0.14) !important; }
+html.tf-escuro :is(main, #gstModal, #avisoNotas) :is([class*="hover:bg-green-50"]):hover{ background-color:rgba(36,145,82,0.24000000000000002) !important; }
+html.tf-escuro :is(main, #gstModal, #avisoNotas) :is([class^="bg-green-100/"],[class*=" bg-green-100/"],[class~="bg-green-100"]){ background-color:rgba(36,145,82,0.2) !important; }
+html.tf-escuro :is(main, #gstModal, #avisoNotas) :is([class*="hover:bg-green-100"]):hover{ background-color:rgba(36,145,82,0.30000000000000004) !important; }
+html.tf-escuro :is(main, #gstModal, #avisoNotas) :is([class^="bg-green-200/"],[class*=" bg-green-200/"],[class~="bg-green-200"]){ background-color:rgba(36,145,82,0.28) !important; }
+html.tf-escuro :is(main, #gstModal, #avisoNotas) :is([class*="hover:bg-green-200"]):hover{ background-color:rgba(36,145,82,0.38) !important; }
+html.tf-escuro :is(main, #gstModal, #avisoNotas) :is([class^="bg-lime-50/"],[class*=" bg-lime-50/"],[class~="bg-lime-50"]){ background-color:rgba(36,145,82,0.14) !important; }
+html.tf-escuro :is(main, #gstModal, #avisoNotas) :is([class*="hover:bg-lime-50"]):hover{ background-color:rgba(36,145,82,0.24000000000000002) !important; }
+html.tf-escuro :is(main, #gstModal, #avisoNotas) :is([class^="bg-lime-100/"],[class*=" bg-lime-100/"],[class~="bg-lime-100"]){ background-color:rgba(36,145,82,0.2) !important; }
+html.tf-escuro :is(main, #gstModal, #avisoNotas) :is([class*="hover:bg-lime-100"]):hover{ background-color:rgba(36,145,82,0.30000000000000004) !important; }
+html.tf-escuro :is(main, #gstModal, #avisoNotas) :is([class^="bg-lime-200/"],[class*=" bg-lime-200/"],[class~="bg-lime-200"]){ background-color:rgba(36,145,82,0.28) !important; }
+html.tf-escuro :is(main, #gstModal, #avisoNotas) :is([class*="hover:bg-lime-200"]):hover{ background-color:rgba(36,145,82,0.38) !important; }
+html.tf-escuro :is(main, #gstModal, #avisoNotas) :is([class^="bg-teal-50/"],[class*=" bg-teal-50/"],[class~="bg-teal-50"]){ background-color:rgba(42,89,189,0.14) !important; }
+html.tf-escuro :is(main, #gstModal, #avisoNotas) :is([class*="hover:bg-teal-50"]):hover{ background-color:rgba(42,89,189,0.24000000000000002) !important; }
+html.tf-escuro :is(main, #gstModal, #avisoNotas) :is([class^="bg-teal-100/"],[class*=" bg-teal-100/"],[class~="bg-teal-100"]){ background-color:rgba(42,89,189,0.2) !important; }
+html.tf-escuro :is(main, #gstModal, #avisoNotas) :is([class*="hover:bg-teal-100"]):hover{ background-color:rgba(42,89,189,0.30000000000000004) !important; }
+html.tf-escuro :is(main, #gstModal, #avisoNotas) :is([class^="bg-teal-200/"],[class*=" bg-teal-200/"],[class~="bg-teal-200"]){ background-color:rgba(42,89,189,0.28) !important; }
+html.tf-escuro :is(main, #gstModal, #avisoNotas) :is([class*="hover:bg-teal-200"]):hover{ background-color:rgba(42,89,189,0.38) !important; }
+html.tf-escuro :is(main, #gstModal, #avisoNotas) :is([class^="bg-cyan-50/"],[class*=" bg-cyan-50/"],[class~="bg-cyan-50"]){ background-color:rgba(42,89,189,0.14) !important; }
+html.tf-escuro :is(main, #gstModal, #avisoNotas) :is([class*="hover:bg-cyan-50"]):hover{ background-color:rgba(42,89,189,0.24000000000000002) !important; }
+html.tf-escuro :is(main, #gstModal, #avisoNotas) :is([class^="bg-cyan-100/"],[class*=" bg-cyan-100/"],[class~="bg-cyan-100"]){ background-color:rgba(42,89,189,0.2) !important; }
+html.tf-escuro :is(main, #gstModal, #avisoNotas) :is([class*="hover:bg-cyan-100"]):hover{ background-color:rgba(42,89,189,0.30000000000000004) !important; }
+html.tf-escuro :is(main, #gstModal, #avisoNotas) :is([class^="bg-cyan-200/"],[class*=" bg-cyan-200/"],[class~="bg-cyan-200"]){ background-color:rgba(42,89,189,0.28) !important; }
+html.tf-escuro :is(main, #gstModal, #avisoNotas) :is([class*="hover:bg-cyan-200"]):hover{ background-color:rgba(42,89,189,0.38) !important; }
+html.tf-escuro :is(main, #gstModal, #avisoNotas) :is([class^="bg-amber-50/"],[class*=" bg-amber-50/"],[class~="bg-amber-50"]){ background-color:rgba(224,134,26,0.14) !important; }
+html.tf-escuro :is(main, #gstModal, #avisoNotas) :is([class*="hover:bg-amber-50"]):hover{ background-color:rgba(224,134,26,0.24000000000000002) !important; }
+html.tf-escuro :is(main, #gstModal, #avisoNotas) :is([class^="bg-amber-100/"],[class*=" bg-amber-100/"],[class~="bg-amber-100"]){ background-color:rgba(224,134,26,0.2) !important; }
+html.tf-escuro :is(main, #gstModal, #avisoNotas) :is([class*="hover:bg-amber-100"]):hover{ background-color:rgba(224,134,26,0.30000000000000004) !important; }
+html.tf-escuro :is(main, #gstModal, #avisoNotas) :is([class^="bg-amber-200/"],[class*=" bg-amber-200/"],[class~="bg-amber-200"]){ background-color:rgba(224,134,26,0.28) !important; }
+html.tf-escuro :is(main, #gstModal, #avisoNotas) :is([class*="hover:bg-amber-200"]):hover{ background-color:rgba(224,134,26,0.38) !important; }
+html.tf-escuro :is(main, #gstModal, #avisoNotas) :is([class^="bg-orange-50/"],[class*=" bg-orange-50/"],[class~="bg-orange-50"]){ background-color:rgba(224,134,26,0.14) !important; }
+html.tf-escuro :is(main, #gstModal, #avisoNotas) :is([class*="hover:bg-orange-50"]):hover{ background-color:rgba(224,134,26,0.24000000000000002) !important; }
+html.tf-escuro :is(main, #gstModal, #avisoNotas) :is([class^="bg-orange-100/"],[class*=" bg-orange-100/"],[class~="bg-orange-100"]){ background-color:rgba(224,134,26,0.2) !important; }
+html.tf-escuro :is(main, #gstModal, #avisoNotas) :is([class*="hover:bg-orange-100"]):hover{ background-color:rgba(224,134,26,0.30000000000000004) !important; }
+html.tf-escuro :is(main, #gstModal, #avisoNotas) :is([class^="bg-orange-200/"],[class*=" bg-orange-200/"],[class~="bg-orange-200"]){ background-color:rgba(224,134,26,0.28) !important; }
+html.tf-escuro :is(main, #gstModal, #avisoNotas) :is([class*="hover:bg-orange-200"]):hover{ background-color:rgba(224,134,26,0.38) !important; }
+html.tf-escuro :is(main, #gstModal, #avisoNotas) :is([class^="bg-yellow-50/"],[class*=" bg-yellow-50/"],[class~="bg-yellow-50"]){ background-color:rgba(224,134,26,0.14) !important; }
+html.tf-escuro :is(main, #gstModal, #avisoNotas) :is([class*="hover:bg-yellow-50"]):hover{ background-color:rgba(224,134,26,0.24000000000000002) !important; }
+html.tf-escuro :is(main, #gstModal, #avisoNotas) :is([class^="bg-yellow-100/"],[class*=" bg-yellow-100/"],[class~="bg-yellow-100"]){ background-color:rgba(224,134,26,0.2) !important; }
+html.tf-escuro :is(main, #gstModal, #avisoNotas) :is([class*="hover:bg-yellow-100"]):hover{ background-color:rgba(224,134,26,0.30000000000000004) !important; }
+html.tf-escuro :is(main, #gstModal, #avisoNotas) :is([class^="bg-yellow-200/"],[class*=" bg-yellow-200/"],[class~="bg-yellow-200"]){ background-color:rgba(224,134,26,0.28) !important; }
+html.tf-escuro :is(main, #gstModal, #avisoNotas) :is([class*="hover:bg-yellow-200"]):hover{ background-color:rgba(224,134,26,0.38) !important; }
+html.tf-escuro :is(main, #gstModal, #avisoNotas) :is([class^="bg-rose-50/"],[class*=" bg-rose-50/"],[class~="bg-rose-50"]){ background-color:rgba(210,70,58,0.14) !important; }
+html.tf-escuro :is(main, #gstModal, #avisoNotas) :is([class*="hover:bg-rose-50"]):hover{ background-color:rgba(210,70,58,0.24000000000000002) !important; }
+html.tf-escuro :is(main, #gstModal, #avisoNotas) :is([class^="bg-rose-100/"],[class*=" bg-rose-100/"],[class~="bg-rose-100"]){ background-color:rgba(210,70,58,0.2) !important; }
+html.tf-escuro :is(main, #gstModal, #avisoNotas) :is([class*="hover:bg-rose-100"]):hover{ background-color:rgba(210,70,58,0.30000000000000004) !important; }
+html.tf-escuro :is(main, #gstModal, #avisoNotas) :is([class^="bg-rose-200/"],[class*=" bg-rose-200/"],[class~="bg-rose-200"]){ background-color:rgba(210,70,58,0.28) !important; }
+html.tf-escuro :is(main, #gstModal, #avisoNotas) :is([class*="hover:bg-rose-200"]):hover{ background-color:rgba(210,70,58,0.38) !important; }
+html.tf-escuro :is(main, #gstModal, #avisoNotas) :is([class^="bg-red-50/"],[class*=" bg-red-50/"],[class~="bg-red-50"]){ background-color:rgba(210,70,58,0.14) !important; }
+html.tf-escuro :is(main, #gstModal, #avisoNotas) :is([class*="hover:bg-red-50"]):hover{ background-color:rgba(210,70,58,0.24000000000000002) !important; }
+html.tf-escuro :is(main, #gstModal, #avisoNotas) :is([class^="bg-red-100/"],[class*=" bg-red-100/"],[class~="bg-red-100"]){ background-color:rgba(210,70,58,0.2) !important; }
+html.tf-escuro :is(main, #gstModal, #avisoNotas) :is([class*="hover:bg-red-100"]):hover{ background-color:rgba(210,70,58,0.30000000000000004) !important; }
+html.tf-escuro :is(main, #gstModal, #avisoNotas) :is([class^="bg-red-200/"],[class*=" bg-red-200/"],[class~="bg-red-200"]){ background-color:rgba(210,70,58,0.28) !important; }
+html.tf-escuro :is(main, #gstModal, #avisoNotas) :is([class*="hover:bg-red-200"]):hover{ background-color:rgba(210,70,58,0.38) !important; }
+html.tf-escuro :is(main, #gstModal, #avisoNotas) :is([class^="bg-pink-50/"],[class*=" bg-pink-50/"],[class~="bg-pink-50"]){ background-color:rgba(210,70,58,0.14) !important; }
+html.tf-escuro :is(main, #gstModal, #avisoNotas) :is([class*="hover:bg-pink-50"]):hover{ background-color:rgba(210,70,58,0.24000000000000002) !important; }
+html.tf-escuro :is(main, #gstModal, #avisoNotas) :is([class^="bg-pink-100/"],[class*=" bg-pink-100/"],[class~="bg-pink-100"]){ background-color:rgba(210,70,58,0.2) !important; }
+html.tf-escuro :is(main, #gstModal, #avisoNotas) :is([class*="hover:bg-pink-100"]):hover{ background-color:rgba(210,70,58,0.30000000000000004) !important; }
+html.tf-escuro :is(main, #gstModal, #avisoNotas) :is([class^="bg-pink-200/"],[class*=" bg-pink-200/"],[class~="bg-pink-200"]){ background-color:rgba(210,70,58,0.28) !important; }
+html.tf-escuro :is(main, #gstModal, #avisoNotas) :is([class*="hover:bg-pink-200"]):hover{ background-color:rgba(210,70,58,0.38) !important; }
+html.tf-escuro :is(main, #gstModal, #avisoNotas) :is([class^="bg-fuchsia-50/"],[class*=" bg-fuchsia-50/"],[class~="bg-fuchsia-50"]){ background-color:rgba(170,80,200,0.14) !important; }
+html.tf-escuro :is(main, #gstModal, #avisoNotas) :is([class*="hover:bg-fuchsia-50"]):hover{ background-color:rgba(170,80,200,0.24000000000000002) !important; }
+html.tf-escuro :is(main, #gstModal, #avisoNotas) :is([class^="bg-fuchsia-100/"],[class*=" bg-fuchsia-100/"],[class~="bg-fuchsia-100"]){ background-color:rgba(170,80,200,0.2) !important; }
+html.tf-escuro :is(main, #gstModal, #avisoNotas) :is([class*="hover:bg-fuchsia-100"]):hover{ background-color:rgba(170,80,200,0.30000000000000004) !important; }
+html.tf-escuro :is(main, #gstModal, #avisoNotas) :is([class^="bg-fuchsia-200/"],[class*=" bg-fuchsia-200/"],[class~="bg-fuchsia-200"]){ background-color:rgba(170,80,200,0.28) !important; }
+html.tf-escuro :is(main, #gstModal, #avisoNotas) :is([class*="hover:bg-fuchsia-200"]):hover{ background-color:rgba(170,80,200,0.38) !important; }
+html.tf-escuro :is(main, #gstModal, #avisoNotas) :is([class^="bg-sky-50/"],[class*=" bg-sky-50/"],[class~="bg-sky-50"]){ background-color:rgba(59,125,184,0.14) !important; }
+html.tf-escuro :is(main, #gstModal, #avisoNotas) :is([class*="hover:bg-sky-50"]):hover{ background-color:rgba(59,125,184,0.24000000000000002) !important; }
+html.tf-escuro :is(main, #gstModal, #avisoNotas) :is([class^="bg-sky-100/"],[class*=" bg-sky-100/"],[class~="bg-sky-100"]){ background-color:rgba(59,125,184,0.2) !important; }
+html.tf-escuro :is(main, #gstModal, #avisoNotas) :is([class*="hover:bg-sky-100"]):hover{ background-color:rgba(59,125,184,0.30000000000000004) !important; }
+html.tf-escuro :is(main, #gstModal, #avisoNotas) :is([class^="bg-sky-200/"],[class*=" bg-sky-200/"],[class~="bg-sky-200"]){ background-color:rgba(59,125,184,0.28) !important; }
+html.tf-escuro :is(main, #gstModal, #avisoNotas) :is([class*="hover:bg-sky-200"]):hover{ background-color:rgba(59,125,184,0.38) !important; }
+html.tf-escuro :is(main, #gstModal, #avisoNotas) :is([class^="bg-blue-50/"],[class*=" bg-blue-50/"],[class~="bg-blue-50"]){ background-color:rgba(59,125,184,0.14) !important; }
+html.tf-escuro :is(main, #gstModal, #avisoNotas) :is([class*="hover:bg-blue-50"]):hover{ background-color:rgba(59,125,184,0.24000000000000002) !important; }
+html.tf-escuro :is(main, #gstModal, #avisoNotas) :is([class^="bg-blue-100/"],[class*=" bg-blue-100/"],[class~="bg-blue-100"]){ background-color:rgba(59,125,184,0.2) !important; }
+html.tf-escuro :is(main, #gstModal, #avisoNotas) :is([class*="hover:bg-blue-100"]):hover{ background-color:rgba(59,125,184,0.30000000000000004) !important; }
+html.tf-escuro :is(main, #gstModal, #avisoNotas) :is([class^="bg-blue-200/"],[class*=" bg-blue-200/"],[class~="bg-blue-200"]){ background-color:rgba(59,125,184,0.28) !important; }
+html.tf-escuro :is(main, #gstModal, #avisoNotas) :is([class*="hover:bg-blue-200"]):hover{ background-color:rgba(59,125,184,0.38) !important; }
+html.tf-escuro :is(main, #gstModal, #avisoNotas) :is([class^="bg-indigo-50/"],[class*=" bg-indigo-50/"],[class~="bg-indigo-50"]){ background-color:rgba(59,125,184,0.14) !important; }
+html.tf-escuro :is(main, #gstModal, #avisoNotas) :is([class*="hover:bg-indigo-50"]):hover{ background-color:rgba(59,125,184,0.24000000000000002) !important; }
+html.tf-escuro :is(main, #gstModal, #avisoNotas) :is([class^="bg-indigo-100/"],[class*=" bg-indigo-100/"],[class~="bg-indigo-100"]){ background-color:rgba(59,125,184,0.2) !important; }
+html.tf-escuro :is(main, #gstModal, #avisoNotas) :is([class*="hover:bg-indigo-100"]):hover{ background-color:rgba(59,125,184,0.30000000000000004) !important; }
+html.tf-escuro :is(main, #gstModal, #avisoNotas) :is([class^="bg-indigo-200/"],[class*=" bg-indigo-200/"],[class~="bg-indigo-200"]){ background-color:rgba(59,125,184,0.28) !important; }
+html.tf-escuro :is(main, #gstModal, #avisoNotas) :is([class*="hover:bg-indigo-200"]):hover{ background-color:rgba(59,125,184,0.38) !important; }
+html.tf-escuro :is(main, #gstModal, #avisoNotas) :is([class^="bg-violet-50/"],[class*=" bg-violet-50/"],[class~="bg-violet-50"]){ background-color:rgba(110,90,200,0.14) !important; }
+html.tf-escuro :is(main, #gstModal, #avisoNotas) :is([class*="hover:bg-violet-50"]):hover{ background-color:rgba(110,90,200,0.24000000000000002) !important; }
+html.tf-escuro :is(main, #gstModal, #avisoNotas) :is([class^="bg-violet-100/"],[class*=" bg-violet-100/"],[class~="bg-violet-100"]){ background-color:rgba(110,90,200,0.2) !important; }
+html.tf-escuro :is(main, #gstModal, #avisoNotas) :is([class*="hover:bg-violet-100"]):hover{ background-color:rgba(110,90,200,0.30000000000000004) !important; }
+html.tf-escuro :is(main, #gstModal, #avisoNotas) :is([class^="bg-violet-200/"],[class*=" bg-violet-200/"],[class~="bg-violet-200"]){ background-color:rgba(110,90,200,0.28) !important; }
+html.tf-escuro :is(main, #gstModal, #avisoNotas) :is([class*="hover:bg-violet-200"]):hover{ background-color:rgba(110,90,200,0.38) !important; }
+html.tf-escuro :is(main, #gstModal, #avisoNotas) :is([class^="bg-purple-50/"],[class*=" bg-purple-50/"],[class~="bg-purple-50"]){ background-color:rgba(110,90,200,0.14) !important; }
+html.tf-escuro :is(main, #gstModal, #avisoNotas) :is([class*="hover:bg-purple-50"]):hover{ background-color:rgba(110,90,200,0.24000000000000002) !important; }
+html.tf-escuro :is(main, #gstModal, #avisoNotas) :is([class^="bg-purple-100/"],[class*=" bg-purple-100/"],[class~="bg-purple-100"]){ background-color:rgba(110,90,200,0.2) !important; }
+html.tf-escuro :is(main, #gstModal, #avisoNotas) :is([class*="hover:bg-purple-100"]):hover{ background-color:rgba(110,90,200,0.30000000000000004) !important; }
+html.tf-escuro :is(main, #gstModal, #avisoNotas) :is([class^="bg-purple-200/"],[class*=" bg-purple-200/"],[class~="bg-purple-200"]){ background-color:rgba(110,90,200,0.28) !important; }
+html.tf-escuro :is(main, #gstModal, #avisoNotas) :is([class*="hover:bg-purple-200"]):hover{ background-color:rgba(110,90,200,0.38) !important; }
+html.tf-escuro :is(main, #gstModal, #avisoNotas) [class*="bg-gradient-to-"]:is([class*="from-"][class*="-50"],[class*="from-"][class*="-100"],[class*="from-white"],[class*="via-"][class*="-50"],[class*="to-"][class*="-50"]){ background-image:none !important; background-color:rgba(61,123,255,.10) !important; }
+html.tf-escuro :is(main, #gstModal, #avisoNotas) :is([class~="bg-amber-300"],[class~="bg-amber-400"],[class~="bg-yellow-300"],[class~="bg-yellow-400"],[class~="bg-lime-300"],[class~="bg-lime-400"],[class~="bg-emerald-300"],[class~="bg-sky-300"],[class~="bg-cyan-300"],[class~="bg-white"][class*="text-[#"]):is([class*="text-slate-9"],[class*="text-amber-9"],[class*="text-yellow-9"],[class*="text-lime-9"],[class*="text-slate-8"],[class*="text-gray-9"]){ color:#1b1405 !important; }
+html.tf-escuro :is(main, #gstModal, #avisoNotas) :is([class~="hover:bg-amber-300"]):hover{ background-color:#f5b83d !important; color:#1b1405 !important; }
+html.tf-escuro :is(main, #gstModal, #avisoNotas) :is([class~="bg-[#faf7ff]"],[class~="bg-[#f8fafc]"],[class~="bg-[#f1f5f9]"]){ background-color:#141f42 !important; }
+html.tf-escuro :is(.drawer-cfop, .drawer-gaveta-area){ background:#0d1736 !important; border-color:rgba(110,150,240,.3) !important; color:#e6edff; }
+html.tf-escuro :is(.drawer-cfop, .drawer-gaveta-area) :is([class~="bg-white"],[class~="bg-slate-50"],[class*="bg-white/"],[class*="bg-slate-50/"]){ background-color:#0f1a35 !important; }
+html.tf-escuro .gst-drop-grande{ background:#0d1836 !important; color:#c9d6f5 !important; border-color:#3d6fd6 !important; }
     /* botões claro/escuro da barra lateral */
     .tf-sb-modo{ margin:0 12px 12px; display:flex; align-items:center; gap:8px; padding:6px 6px 6px 12px; border-radius:12px; background:rgba(255,255,255,.04); border:1px solid rgba(111,151,238,.16); }
     .tf-sb-modo span.rot{ flex:1; font-size:9.5px; letter-spacing:.24em; color:#7b8caf; }
@@ -17193,7 +17536,7 @@ function executarConferencia() {
 
   // ---- Notas de OUTRO MÊS (emitidas antes/depois do mês do livro): só procura na planilha do mês delas ----
   var _anoConf = String(estado.fonteDados || "") || (function () { var iso = _isoDataConf((itensLivro[0] || {}).data); return iso ? iso.slice(0, 4) : ""; })();
-  var usadasOutro = new Set();
+  var usadasOutro = new Set(), somaLivroOutro = 0;
   ignoradasOutroMes.forEach(function (item) {
     var isoE = _isoDataConf(item.dataEmissao), anoE = isoE.slice(0, 4), mesE = isoE.slice(5, 7), rotMes = mesE + "/" + anoE;
     var empItem = String(item.empresa || (empresasAlvo.size === 1 ? Array.from(empresasAlvo)[0] : "")).trim().toUpperCase();
@@ -17220,13 +17563,16 @@ function executarConferencia() {
       livroNumero: item.numero || "", livroEmissao: item.dataEmissao || "", livroEmitente: item.emitenteCod || "",
       urlArquivo: "", urlPasta: "", urlDriveArq: "", urlDrivePasta: "", urlEmail: "", urlDanfe: "", linkDrive: ""
     };
+    somaLivroOutro += Number(item.valor || 0);
     if (achada) {
       usadasOutro.add(achada);
+      if (notasCasadas.indexOf(achada) === -1) notasCasadas.push(achada);
+      decomp.qtdAmbos++; decomp.somaPlanCasada += parsearValorMoedaSeguro(achada.valor); decomp.somaLivroCasada += Number(item.valor || 0);
       var temLinkO = Boolean(extrairUrlValida(achada.urlDriveArq) || extrairUrlValida(achada.urlDrivePasta));
       var vP = parsearValorMoedaSeguro(achada.valor), difV = Math.abs(vP - Number(item.valor || 0)) > 0.05;
       resultados.push(Object.assign(base, {
         statusCode: temLinkO ? "OUTRO_MES_OK" : "OUTRO_MES_SEM_LINK",
-        statusLabel: "📅 Emitida em " + rotMes + " • na planilha de " + rotMes + (temLinkO ? " (com link)" : " (sem link)") + (difV ? " • ⚠️ valor planilha " + formatarMoeda(vP) : ""),
+        statusLabel: "Emitida em " + rotMes + " • na planilha de " + rotMes + (temLinkO ? " (com link)" : " (sem link)") + (difV ? " • ⚠️ valor planilha " + formatarMoeda(vP) : ""),
         statusFiscal: achada.statusFiscal || "⚪ Não definido", statusOriginal: achada.statusOriginal || "", statusCor: achada.statusCor || "BRANCO",
         corPlanilha: achada.corPlanilha || "", parceiro: achada.parceiro || "", chave: achada.chave || base.chave, numero: achada.numero || base.numero,
         urlArquivo: achada.urlArquivo || "", urlPasta: achada.urlPasta || "", urlDriveArq: achada.urlDriveArq || "", urlDrivePasta: achada.urlDrivePasta || "",
@@ -17234,15 +17580,17 @@ function executarConferencia() {
       }));
     } else {
       var semFonte = !Array.isArray(fonte);
+      decomp.qtdSoLivro++; decomp.soLivro += Number(item.valor || 0);
       resultados.push(Object.assign(base, {
         statusCode: "OUTRO_MES_FALTANDO",
-        statusLabel: "📅 Emitida em " + rotMes + " • " + (semFonte ? "não consegui abrir a planilha de " + anoE : "não está na planilha de " + rotMes),
+        statusLabel: "Emitida em " + rotMes + " • " + (semFonte ? "não consegui abrir a planilha de " + anoE : "não está na planilha de " + rotMes),
         statusFiscal: semFonte ? "⚪ Planilha de " + anoE + " indisponível" : "🔴 Ausente na planilha de " + rotMes, statusOriginal: "", statusCor: "VERMELHO", corPlanilha: ""
       }));
     }
   });
 
-  decomp.somaLivroTexto = itensLivro.reduce(function (a, it) { return a + Number(it.valor || 0); }, 0);
+  decomp.somaLivroTexto = itensLivro.reduce(function (a, it) { return a + Number(it.valor || 0); }, 0) + somaLivroOutro;
+  decomp.qtdOutroMesLivro = ignoradasOutroMes.length;
   estado.resultadosConferencia = resultados;
   estado.ctxConferencia.decomp = decomp;
   estado.ctxConferencia.qtdLivro = itensLivro.length;
@@ -17333,9 +17681,11 @@ function renderizarBadgeStatusConferencia(r) {
 
       var visiveis = todos.filter(function (r) {
         if (filtroStatus === "EM_AMBOS") {
-          if (r.statusCode !== "NO_DRIVE" && r.statusCode !== "SEM_LINK_DRIVE" && r.statusCode !== "ERRO_LIVRO") return false;
+          if (r.statusCode !== "NO_DRIVE" && r.statusCode !== "SEM_LINK_DRIVE" && r.statusCode !== "ERRO_LIVRO" && r.statusCode !== "OUTRO_MES_OK" && r.statusCode !== "OUTRO_MES_SEM_LINK") return false;
         } else if (filtroStatus === "DIF_VALOR") {
           if (!r.difValorNota && !r.difValorPequena) return false;
+        } else if (filtroStatus === "FALTANDO_PLANILHA") {
+          if (r.statusCode !== "FALTANDO_PLANILHA" && r.statusCode !== "OUTRO_MES_FALTANDO") return false;
         } else if (filtroStatus === "OUTRO_MES") {
           if (String(r.statusCode || "").indexOf("OUTRO_MES") !== 0) return false;
         } else if (filtroStatus !== "TODOS" && r.statusCode !== filtroStatus) {
@@ -17357,10 +17707,10 @@ function renderizarBadgeStatusConferencia(r) {
       // Sempre calcula sobre TODOS para os cards nunca zerarem ao filtrar
       var baseContagem = todos;
       var emAmbos = baseContagem.filter(function (r) {
-        return r.statusCode === "NO_DRIVE" || r.statusCode === "SEM_LINK_DRIVE" || r.statusCode === "ERRO_LIVRO";
+        return r.statusCode === "NO_DRIVE" || r.statusCode === "SEM_LINK_DRIVE" || r.statusCode === "ERRO_LIVRO" || r.statusCode === "OUTRO_MES_OK" || r.statusCode === "OUTRO_MES_SEM_LINK";
       }).length;
       var faltandoPlanilha = baseContagem.filter(function (r) {
-        return r.statusCode === "FALTANDO_PLANILHA";
+        return r.statusCode === "FALTANDO_PLANILHA" || r.statusCode === "OUTRO_MES_FALTANDO";
       }).length;
       var apenasPlanilha = baseContagem.filter(function (r) {
         return r.statusCode === "APENAS_PLANILHA";
