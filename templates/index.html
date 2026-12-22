@@ -24125,9 +24125,9 @@ function _descCruzarLinha(req, ix, usados) {
   };
   // procura em TODOS os arquivos (813 interno e externo, 971 interno e fabricante), pelo lote
   // interno e pelo do fabricante, e escolhe a linha certa dentro de cada arquivo
-  var buscar = function (mapaLi, mapaLf) {
-    var vistos = {}, todos = [];
-    [(li && mapaLi[p + "|" + li]) || [], (lf && mapaLf[p + "|" + lf]) || []].forEach(function (arr) {
+  var buscar = function (mapaLi, mapaLf, liUsar, lfUsar) {
+    var vistos = {}, todos = [], li_ = liUsar !== undefined ? liUsar : li, lf_ = lfUsar !== undefined ? lfUsar : lf;
+    [(li_ && mapaLi[p + "|" + li_]) || [], (lf_ && mapaLf[p + "|" + lf_]) || []].forEach(function (arr) {
       arr.forEach(function (o) { if (!vistos[o.__id]) { vistos[o.__id] = 1; todos.push(o); } });
     });
     todos = porEmpresa(todos);
@@ -24136,8 +24136,12 @@ function _descCruzarLinha(req, ix, usados) {
     return ordem.reduce(function (acc, g) { return acc.concat(escolher(grupos[g], "qtd")); }, []);
   };
   var r813 = buscar(ix.e813li, ix.e813lf);
-  var r971 = buscar(ix.e971li, ix.e971lf);
   var liFinal = li || (r813[0] ? _descLtInt(r813[0].l[r813[0].c.li]) : "");
+  // [CORREÇÃO] pedido só com o lote do fabricante: o lote interno achado no 813 também é usado
+  // para procurar no 971 INTERNO (antes só achava no 971 FABRICANTE e dizia que não estava no interno)
+  var lfDo813 = "";
+  if (!lf && r813.length) { var _clf = _descCol(r813[0].cab, ["LOTE FABRICANTE"]); if (_clf !== -1) lfDo813 = _descLote(r813[0].l[_clf]); }
+  var r971 = buscar(ix.e971li, ix.e971lf, liFinal, lf || lfDo813);
   // texto do lote interno para gravar: o do Viman (como está lá), senão o do pedido
   var achadoLi = r813.concat(r971).filter(function (o) { return o.c.li !== undefined && o.c.li !== -1 && _descTxtCodigo(o.l[o.c.li]); })[0];
   var liTexto = achadoLi ? _descTxtCodigo(achadoLi.l[achadoLi.c.li]) : (_descTxtCodigo(req.loteInt) || liFinal);
