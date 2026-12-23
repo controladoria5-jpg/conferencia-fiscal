@@ -7727,6 +7727,12 @@ html.tf-escuro .gst-drop-grande{ background:#0d1836 !important; color:#c9d6f5 !i
     .ae-tag{ font-size:11px; font-weight:700; border-radius:20px; padding:2px 9px; white-space:nowrap; }
     .ae-tag.vencida{ background:#dc3545; color:#fff; } .ae-tag.hoje{ background:#ffc107; color:#222; } .ae-tag.perto{ background:#fd7e14; color:#fff; }
     .ae-tag.emdia{ background:#0d6efd; color:#fff; } .ae-tag.ok{ background:#198754; color:#fff; } .ae-tag.semprazo{ background:#6c757d; color:#fff; }
+    .ae-abas{ border-bottom:1px solid rgba(148,163,184,.35); gap:4px; }
+    .ae-abas .nav-link{ cursor:pointer; font-weight:600; color:inherit !important; opacity:.75; border:0 !important; border-bottom:3px solid transparent !important; background:transparent !important; border-radius:0 !important; }
+    .ae-abas .nav-link:hover{ opacity:1; }
+    .ae-abas .nav-link.active{ opacity:1; border-bottom-color:#3b82f6 !important; }
+    .ae-abas .nav-link .badge{ font-size:10.5px; margin-left:4px; vertical-align:1px; }
+    .ae-aba-info{ font-size:12.5px; margin:-6px 0 12px; }
     .ae-resumo{ display:flex; gap:10px; flex-wrap:wrap; margin-bottom:14px; }
     .ae-resumo div{ flex:1; min-width:120px; border-radius:10px; padding:10px 14px; border:1px solid var(--bs-border-color,#e2e8f0); }
     .ae-resumo b{ display:block; font-size:22px; }
@@ -7950,6 +7956,7 @@ html.tf-escuro .gst-drop-grande{ background:#0d1836 !important; color:#c9d6f5 !i
           <button class="btn btn-primary fw-bold ae-editar" onclick="aeNova()">+ Nova atividade</button>
         </div>
       </div>
+      <ul class="nav nav-tabs ae-abas mb-3" id="ae-abas"></ul>
       <div class="ae-resumo" id="ae-resumo"></div>
       <div class="ae-filtros mb-3">
         <select id="ae-f-status" class="form-select" onchange="aeRender()">
@@ -9671,7 +9678,46 @@ html.tf-escuro .gst-drop-grande{ background:#0d1836 !important; color:#c9d6f5 !i
       if (dias < 0) return { cls: 'vencida', txt: 'Vencida há ' + (-dias) + ' dia' + (dias === -1 ? '' : 's') };
       if (dias === 0) return { cls: 'hoje', txt: 'Vence hoje' };
       if (dias <= 2) return { cls: 'perto', txt: 'Vence em ' + dias + ' dia' + (dias === 1 ? '' : 's') };
-      return { cls: 'emdia', txt: 'Em dia' };
+      return { cls: 'emdia', txt: 'Folga de ' + dias + ' dias' };
+    }
+    // Abas por pessoa: quem usa a extensão para ler e-mails (as atividades que ela lançou do Gmail ou que estão com ela)
+    var AE_PESSOAS = [
+      { email: 'contabil4@medic.com.br', rotulo: "Diogo Sant'ana" },
+      { email: 'controladoria3@medic.com.br', rotulo: 'Mylena' },
+      { email: 'controladoria8@medic.com.br', rotulo: 'Vinicius' }
+    ];
+    var aeAba = '';
+    function aeNomesDe(email) {
+      var r = (aeDados.responsaveis || []).filter(function (x) { return String(x.email || '').toLowerCase() === email; })[0];
+      return [email, r ? String(r.nome || '').trim().toLowerCase() : ''].filter(Boolean);
+    }
+    function aeDaPessoa(a, email) {
+      if (!/gmail/i.test(a.origem || '') && !a.emailLink) return false;
+      var nomes = aeNomesDe(email);
+      return [a.criadoPor, a.responsavel].some(function (x) { x = String(x || '').trim().toLowerCase(); return x && nomes.indexOf(x) !== -1; });
+    }
+    function aeNaAba(a) { return !aeAba || aeDaPessoa(a, aeAba); }
+    function aeTrocarAba(email) { aeAba = email; aeRender(); }
+    function aeDesenharAbas() {
+      var todas = aeDados.atividades || [];
+      var conta = function (l) {
+        var ab = l.filter(function (a) { return a.status !== 'Concluída'; });
+        var v = ab.filter(function (a) { return aeSituacao(a).cls === 'vencida'; }).length;
+        return '<span class="badge rounded-pill ' + (v ? 'bg-danger' : 'bg-secondary') + '" title="' + (v ? v + ' vencida(s) de ' : '') + ab.length + ' em aberto">' + (v ? v + '/' : '') + ab.length + '</span>';
+      };
+      var h = '<li class="nav-item"><a class="nav-link' + (!aeAba ? ' active' : '') + '" onclick="aeTrocarAba(\'\')">Todas ' + conta(todas) + '</a></li>';
+      AE_PESSOAS.forEach(function (p) {
+        h += '<li class="nav-item"><a class="nav-link' + (aeAba === p.email ? ' active' : '') + '" title="' + aeEsc(p.email) + '" onclick="aeTrocarAba(\'' + p.email + '\')">✉️ ' + aeEsc(p.rotulo) + ' ' + conta(todas.filter(function (a) { return aeDaPessoa(a, p.email); })) + '</a></li>';
+      });
+      document.getElementById('ae-abas').innerHTML = h;
+      var info = document.getElementById('ae-aba-info');
+      if (!info) { info = document.createElement('div'); info.id = 'ae-aba-info'; info.className = 'ae-aba-info text-muted'; document.getElementById('ae-abas').after(info); }
+      var p = AE_PESSOAS.filter(function (x) { return x.email === aeAba; })[0];
+      var ld = p && aeDados.leituras ? aeDados.leituras[p.email] : null;
+      info.innerHTML = p ? aeEsc('Atividades que vieram de e-mails e que ' + p.rotulo + ' lançou ou que estão com ' + (p.rotulo.split(' ')[0]) + ' (' + p.email + ').') + '<br>' +
+        (ld ? '🕖 Leitura diária: <b>' + aeEsc(ld.em) + '</b> · ' + ld.lidos + ' e-mail(s) lido(s) · ' + ld.novas + ' atividade(s) nova(s) · ' + ld.avisos + ' aviso(s) de "parece resolvida"' + (ld.erro ? ' · <span class="text-danger">⚠️ ' + aeEsc(ld.erro) + '</span>' : '')
+            : '') : '';
+      info.style.display = p ? '' : 'none';
     }
     function aeErro(err) { alert('Não foi possível concluir: ' + (err && err.message ? err.message : err)); }
     function carregarAtividadesEmail() {
@@ -9690,7 +9736,8 @@ html.tf-escuro .gst-drop-grande{ background:#0d1836 !important; color:#c9d6f5 !i
     function aeRender() {
       var fs = document.getElementById('ae-f-status').value, fr = document.getElementById('ae-f-resp').value;
       var fb = document.getElementById('ae-f-busca').value.trim().toLowerCase();
-      var todas = aeDados.atividades || [];
+      aeDesenharAbas();
+      var todas = (aeDados.atividades || []).filter(aeNaAba);
       var abertas = todas.filter(function (a) { return a.status !== 'Concluída'; });
       var cont = { vencida: 0, hoje: 0, perto: 0 };
       abertas.forEach(function (a) { var s = aeSituacao(a).cls; if (cont[s] != null) cont[s]++; });
@@ -9735,7 +9782,7 @@ html.tf-escuro .gst-drop-grande{ background:#0d1836 !important; color:#c9d6f5 !i
             '</div>' +
           '</div>' +
           (a.contexto ? '<div class="ae-ctx">' + aeEsc(a.contexto) + '</div>' : '') +
-          (a.obs ? '<div class="ae-meta mt-2">📝 ' + aeEsc(a.obs) + '</div>' : '') +
+          (a.obs ? (/^💡/.test(a.obs) ? '<div class="alert alert-success py-1 px-2 mt-2 mb-0 small">' + aeEsc(a.obs) + '</div>' : '<div class="ae-meta mt-2">📝 ' + aeEsc(a.obs) + '</div>') : '') +
         '</div>';
       }).join('') : '<div class="text-center py-4 text-muted">Nenhuma atividade aqui.</div>';
     }
